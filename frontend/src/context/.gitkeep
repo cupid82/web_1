@@ -1,0 +1,2 @@
+# React Context providers (app-wide shared state, e.g. the logged-in user).
+# Context lets many components read the same data without passing props down manually.

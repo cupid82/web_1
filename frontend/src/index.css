@@ -1,0 +1,315 @@
+/* Global base styles */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  /* Inter = clean modern body font. Loaded in index.html. */
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-weight: 300;
+  line-height: 1.6;
+  background: #000;
+  color: #f5f5f0;
+}
+
+/* Headings use an elegant serif — this is what gives the "rich" feel */
+h1,
+h2,
+h3 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* Fills the whole screen and centers its content */
+.center-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: radial-gradient(ellipse at 50% 30%, #161616 0%, #000 70%);
+}
+
+/* ===== Glass surfaces ===== */
+
+/* The box in the middle of the entry page — frosted glass */
+.card {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 3rem 2.5rem;
+  border-radius: 24px;
+  text-align: center;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+.card h1 {
+  font-size: 1.9rem;
+  margin-bottom: 1rem;
+}
+
+.card p {
+  color: rgba(245, 245, 240, 0.6);
+  margin-bottom: 1.5rem;
+}
+
+/* Glassy, transparent text input */
+.input {
+  width: 100%;
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f5f5f0;
+  font-family: 'Inter', sans-serif;
+  font-size: 1rem;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  outline: none;
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+
+.input::placeholder {
+  color: rgba(245, 245, 240, 0.35);
+}
+
+.input:focus {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* ===== Buttons — white-on-black, pill-shaped, premium feel ===== */
+.btn {
+  width: 100%;
+  padding: 0.85rem 1.5rem;
+  border: none;
+  border-radius: 999px;
+  background: #f5f5f0;
+  color: #000;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.15);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+}
+
+.btn.secondary {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #f5f5f0;
+}
+
+.btn.secondary:hover {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+/* Red text shown when something goes wrong (e.g. backend is down) */
+.error {
+  color: #f87171;
+  margin-top: 1rem;
+  margin-bottom: 0;
+  font-size: 0.9rem;
+}
+
+/* ===== Scrolling background layers ===== */
+.bg-layers {
+  position: fixed;   /* stays put while content scrolls */
+  inset: 0;          /* covers the whole screen */
+  z-index: -1;       /* sits behind everything */
+}
+
+.bg-layer {
+  position: absolute;
+  inset: 0;
+  transition: opacity 1.2s ease;
+}
+
+/* ===== The S-shaped scroll path + glowing cursor ===== */
+.scroll-path {
+  position: fixed;
+  inset: 0;
+  z-index: 0;           /* above the background, below the panels */
+  pointer-events: none;  /* never blocks clicks */
+}
+
+/* the faint full route */
+.path-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 1.5;
+}
+
+/* the part you've already traveled — draws itself as you scroll */
+.path-progress {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* the paper plane riding the path.
+   NOTE: no CSS transition here on purpose — the plane is moved every frame
+   by JavaScript along the curve itself. A transition would slide it in a
+   straight line between points, cutting across the S shape. */
+.plane {
+  fill: #fff;
+  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.9))
+          drop-shadow(0 0 16px rgba(255, 255, 255, 0.45));
+}
+
+/* ===== Welcome page (shown after a username is saved) ===== */
+/* Each "hero" is one full screen you scroll through */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  position: relative;
+  z-index: 1; /* panels float above the scroll path */
+}
+
+/* The frosted-glass panel that holds the text */
+.panel {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 24px;
+  padding: 3.5rem 3rem;
+  max-width: 580px;
+  text-align: center;
+  color: #f5f5f0;
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.55);
+}
+
+.panel h1 {
+  font-size: 2.6rem;
+  margin-bottom: 1.25rem;
+}
+
+.panel h2 {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
+.panel p {
+  font-size: 1.05rem;
+  color: rgba(245, 245, 240, 0.7);
+  margin-bottom: 0.75rem;
+}
+
+.panel .hint {
+  margin-top: 2rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 240, 0.45);
+}
+
+.panel .btn {
+  margin-top: 1.5rem;
+  width: auto;
+  padding-inline: 2.5rem;
+}
+
+/* ===== Final call-to-action — glassy transparent oval ===== */
+.cta-oval {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.25rem 5rem;
+  border-radius: 999px;                 /* pill / oval shape */
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: transform 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease;
+}
+
+.cta-oval:hover {
+  transform: translateY(-3px) scale(1.02);
+  border-color: rgba(255, 255, 255, 0.3);
+  box-shadow:
+    0 40px 100px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 45px rgba(255, 255, 255, 0.08);
+}
+
+/* Rich, shimmering serif text */
+.cta-oval-text {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 2.4rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  background: linear-gradient(
+    120deg,
+    #ffffff 0%,
+    #cdbf9e 35%,
+    #ffffff 55%,
+    #e8dcc0 80%,
+    #ffffff 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: shimmer 6s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: 200% center;
+  }
+}
+
+/* Small reset button fixed in the top-right corner */
+.corner-btn {
+  position: fixed;
+  top: 1.25rem;
+  right: 1.25rem;
+  z-index: 10;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #f5f5f0;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background 0.2s ease;
+}
+
+.corner-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}

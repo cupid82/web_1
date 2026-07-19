@@ -1,0 +1,2 @@
+# Models define the shape of your data and how it's stored (e.g. User, Subscription).
+# They're your code's representation of database records.

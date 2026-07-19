@@ -1,0 +1,2 @@
+# App configuration and connection setup (e.g. database connection, third-party clients).
+# Centralizes "how we connect to things" so it's not scattered across the codebase.

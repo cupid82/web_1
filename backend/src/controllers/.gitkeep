@@ -1,0 +1,2 @@
+# Controllers hold the logic that runs for each route.
+# A route says "when this URL is hit"; the controller says "here's what to do".
