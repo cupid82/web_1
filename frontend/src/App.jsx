@@ -1,15 +1,24 @@
 import { useState, useEffect } from 'react';
 import { saveUsername } from './services/api.js';
 import Welcome from './pages/Welcome.jsx';
+import Gallery from './pages/Gallery.jsx';
+import Landing from './pages/Landing.jsx';
 
 // The starting page of the app.
-// Flow: [Get started] button -> asks for a username -> saves it to the BACKEND -> greets the user.
+// Flow: LANDING (marketing scroll page) -> [Get started] -> ask for a username
+//       -> save it to the BACKEND -> greet the user.
 function App() {
   const [savedName, setSavedName] = useState(''); // the username we've stored (empty = none yet)
   const [asking, setAsking] = useState(false);    // are we currently showing the input box?
   const [typedName, setTypedName] = useState('');  // what the user is typing right now
   const [saving, setSaving] = useState(false);    // true while we wait for the backend
   const [error, setError] = useState('');          // an error message to show, if any
+  const [showGallery, setShowGallery] = useState(false); // is the design gallery open?
+  // 'landing' = show the marketing front door; 'app' = show the username/welcome app.
+  // Returning visitors (a username is already saved) skip the landing.
+  const [stage, setStage] = useState(() =>
+    localStorage.getItem('username') ? 'app' : 'landing'
+  );
 
   // When the page first loads, check if a username was saved earlier (in this browser).
   useEffect(() => {
@@ -38,21 +47,53 @@ function App() {
     }
   }
 
-  // Lets the user start over (handy for testing). Clears only the local copy.
+  // Called by the landing page's "Get started" CTA — leave the marketing page
+  // and go straight to the username prompt.
+  function enterApp() {
+    setStage('app');
+    setAsking(true);
+  }
+
+  // Lets the user start over (handy for testing). Clears the local copy and
+  // returns to the landing page (a full "log out").
   function handleReset() {
     localStorage.removeItem('username');
     setSavedName('');
     setAsking(false);
+    setStage('landing');
+  }
+
+  // A tiny fixed link, shown on every screen, that opens the design gallery.
+  const designsLink = (
+    <button className="corner-btn left" onClick={() => setShowGallery(true)}>
+      ✦ Designs
+    </button>
+  );
+
+  // The design gallery is a full-screen view reachable from any screen.
+  if (showGallery) {
+    return <Gallery onBack={() => setShowGallery(false)} />;
+  }
+
+  // Front door: the marketing landing page, shown before entering the app.
+  if (stage === 'landing') {
+    return <Landing onEnter={enterApp} />;
   }
 
   // Once we have a username, show the full welcome experience (with scrolling backgrounds).
   if (savedName) {
-    return <Welcome username={savedName} onReset={handleReset} />;
+    return (
+      <>
+        <Welcome username={savedName} onReset={handleReset} />
+        {designsLink}
+      </>
+    );
   }
 
   // Otherwise, show the username entry screen.
   return (
     <div className="center-screen">
+      {designsLink}
       <div className="card">
         {asking ? (
           // 2) Button was clicked -> ask for the username

@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+html { scroll-behavior: auto; }
+body { margin: 0; background: #000; color: #f5f5f0; font-family: 'Inter', system-ui, sans-serif; font-weight: 300; line-height: 1.6; overflow-x: hidden; }
+a { color: #f0abfc; text-decoration: none; } a:hover { color: #fff; }
+@keyframes shimmer { to { background-position: 200% center; } }
+</style>
+</helmet>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0d0714"/><g fill="#f0abfc"><circle cx="50" cy="50" r="2.4"/><circle cx="34" cy="40" r="1.6"/><circle cx="66" cy="42" r="1.6"/><circle cx="40" cy="62" r="1.4"/><circle cx="62" cy="60" r="1.4"/><circle cx="30" cy="55" r="1"/><circle cx="72" cy="54" r="1"/><circle cx="50" cy="30" r="1.2"/></g><text x="50" y="86" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#fff">W.1</text></svg></template>
+<div data-sx="root" style="background:#000">
+  <nav style="position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:1.4rem 2.2rem;mix-blend-mode:difference">
+    <div style="font-family:'Playfair Display',Georgia,serif;font-size:1.3rem;font-weight:600;letter-spacing:0.06em;color:#f5f5f0">W.1</div>
+    <div style="display:flex;align-items:center;gap:1.8rem">
+      <a href="#work" style="font-size:0.78rem;letter-spacing:0.22em;text-transform:uppercase;color:rgba(245,245,240,0.7)">Work</a>
+      <a href="#vision" style="font-size:0.78rem;letter-spacing:0.22em;text-transform:uppercase;color:rgba(245,245,240,0.7)">Vision</a>
+      <a href="#start" style="font-size:0.78rem;letter-spacing:0.22em;text-transform:uppercase;color:#f5f5f0;border:1px solid rgba(240,171,252,0.5);border-radius:999px;padding:0.45rem 1.2rem">Contact</a>
+    </div>
+  </nav>
+
+  <section data-sx="hero" data-screen-label="Hero" style="height:100vh;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 40%, #120a1c 0%, #000 74%)">
+    <div data-sx="orb1" style="position:absolute;width:52vmin;height:52vmin;left:12%;top:8%;border-radius:50%;background:radial-gradient(circle, rgba(217,70,239,0.34) 0%, rgba(217,70,239,0) 70%);filter:blur(70px);will-change:transform"></div>
+    <div data-sx="orb2" style="position:absolute;width:60vmin;height:60vmin;right:6%;bottom:4%;border-radius:50%;background:radial-gradient(circle, rgba(124,58,237,0.38) 0%, rgba(124,58,237,0) 70%);filter:blur(80px);will-change:transform"></div>
+    <div data-sx="orb3" style="position:absolute;width:34vmin;height:34vmin;left:46%;bottom:16%;border-radius:50%;background:radial-gradient(circle, rgba(240,171,252,0.2) 0%, rgba(240,171,252,0) 70%);filter:blur(60px);will-change:transform"></div>
+    <sc-if value="{{ showGrid }}" hint-placeholder-val="{{ true }}">
+      <div data-sx="grid" style="position:absolute;inset:-10%;background-image:linear-gradient(rgba(240,171,252,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(167,139,250,0.05) 1px, transparent 1px);background-size:72px 72px;pointer-events:none"></div>
+    </sc-if>
+    <div data-sx="prismWrap" style="position:absolute;inset:0;pointer-events:none;will-change:opacity;opacity:0">
+      <canvas data-sx="glassCanvas" style="width:100%;height:100%;display:block"></canvas>
+    </div>
+    <div data-sx="heroText" style="position:relative;text-align:center;z-index:2;pointer-events:none">
+      <div data-sx="heroKicker" style="font-size:0.72rem;letter-spacing:0.45em;text-transform:uppercase;color:rgba(240,171,252,0.75);margin-bottom:1.4rem">A studio for the few</div>
+      <h1 data-sx="heroTitle" style="font-family:'Playfair Display',Georgia,serif;font-weight:500;font-size:clamp(3.4rem,11vw,9.5rem);line-height:1.02;margin:0;letter-spacing:0.02em;perspective:800px">
+        <span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f0abfc 40%,#a78bfa 62%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">W</span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f0abfc 40%,#a78bfa 62%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">E</span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f0abfc 40%,#a78bfa 62%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">B</span><span style="display:inline-block;width:0.35em"></span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f0abfc 40%,#a78bfa 62%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">O</span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f0abfc 40%,#a78bfa 62%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">N</span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f0abfc 40%,#a78bfa 62%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">E</span>
+      </h1>
+      <div data-sx="heroSub" style="margin-top:1.6rem;font-size:1.02rem;color:rgba(245,245,240,0.6)">Digital experiences, built to move.</div>
+    </div>
+    <div data-sx="heroHint" style="position:absolute;bottom:2.2rem;left:50%;transform:translateX(-50%);font-size:0.68rem;letter-spacing:0.4em;text-transform:uppercase;color:rgba(240,171,252,0.5)">Scroll</div>
+  </section>
+
+  <section id="work" data-sx="work" data-screen-label="Work carousel" style="height:100vh;position:relative;overflow:hidden;background:linear-gradient(180deg, #000 0%, #0d0714 50%, #000 100%)">
+    <div style="position:absolute;top:3.2rem;left:0;right:0;display:flex;align-items:baseline;justify-content:space-between;padding:0 2.4rem;z-index:3">
+      <h2 style="font-family:'Playfair Display',Georgia,serif;font-weight:500;font-size:1.6rem;margin:0;color:#f5f5f0">Selected work <span style="color:#d946ef">—</span></h2>
+      <div data-sx="workIndex" style="font-size:0.75rem;letter-spacing:0.3em;color:rgba(240,171,252,0.6)">01 / 04</div>
+    </div>
+    <div style="position:absolute;inset:0;display:flex;align-items:center;perspective:1400px;perspective-origin:50% 50%">
+      <div data-sx="track" style="display:flex;gap:4.5vw;padding-left:32vw;align-items:center;transform-style:preserve-3d;will-change:transform">
+        <sc-for list="{{ cards }}" as="card" hint-placeholder-count="4">
+          <div data-sx="card" style="flex:0 0 auto;width:min(44vw,560px);transform-style:preserve-3d;will-change:transform">
+            <div style="background:rgba(255,255,255,0.04);backdrop-filter:blur(18px);border:1px solid rgba(240,171,252,0.16);border-radius:20px;padding:1rem;box-shadow:0 30px 80px rgba(0,0,0,0.6)">
+              <div style="height:min(52vh,420px);position:relative;overflow:hidden;border-radius:12px">
+                <div data-sx="cardImg" style="position:absolute;inset:-8%;will-change:transform">
+                  <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ card.slotId }}" shape="rect" placeholder="{{ card.placeholder }}" hint-size="100%,100%"></x-import>
+                </div>
+                <div style="position:absolute;inset:0;background:{{ card.glow }};pointer-events:none;z-index:2"></div>
+                <div data-sx="cardShine" style="position:absolute;inset:0;background:linear-gradient(115deg, transparent 38%, rgba(255,255,255,0.22) 50%, transparent 62%);background-size:220% 100%;pointer-events:none;z-index:3;opacity:0"></div>
+              </div>
+              <div style="display:flex;align-items:baseline;justify-content:space-between;padding:1.1rem 0.5rem 0.4rem">
+                <div style="font-family:'Playfair Display',Georgia,serif;font-size:1.25rem;color:#f5f5f0">{{ card.title }}</div>
+                <div style="font-size:0.72rem;letter-spacing:0.25em;text-transform:uppercase;color:{{ card.accent }}">{{ card.tag }}</div>
+              </div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section id="vision" data-sx="vision" data-screen-label="Vision (light)" style="height:100vh;position:relative;overflow:hidden;background:linear-gradient(170deg, #f6f0f8 0%, #efe9f4 100%);color:#171122;display:flex;align-items:center;justify-content:center">
+    <div data-sx="visionBig" style="position:absolute;font-family:'Playfair Display',Georgia,serif;font-weight:500;font-style:italic;font-size:clamp(5rem,18vw,16rem);color:rgba(124,58,237,0.07);white-space:nowrap;will-change:transform">Vision — Vision — Vision</div>
+    <svg data-sx="prism" viewBox="0 0 600 520" style="position:absolute;width:min(52vmin,480px);height:auto;will-change:transform">
+      <defs>
+        <linearGradient id="prismGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#d946ef"></stop>
+          <stop offset="0.5" stop-color="#8b5cf6"></stop>
+          <stop offset="1" stop-color="#f0abfc"></stop>
+        </linearGradient>
+      </defs>
+      <path d="M 300 60 L 80 460 L 520 460 Z" style="fill:none;stroke:url(#prismGrad);stroke-width:1.8"></path>
+    </svg>
+    <div data-sx="visionCopy" style="position:relative;z-index:2;text-align:center;max-width:560px;padding:0 1.5rem">
+      <h2 style="font-family:'Playfair Display',Georgia,serif;font-weight:500;font-size:2.4rem;margin:0 0 1.2rem">This isn't for <em style="font-style:italic;background:linear-gradient(120deg,#d946ef,#7c3aed);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">everyone</em>.</h2>
+      <p style="font-size:1.05rem;color:rgba(23,17,34,0.65);margin:0">That's exactly the point. Every surface here is designed to get out of your way — and stay out of it.</p>
+    </div>
+  </section>
+
+  <section data-sx="marquee" data-screen-label="Marquee" style="min-height:100vh;position:relative;overflow:hidden;background:#000;display:flex;flex-direction:column;justify-content:center;gap:1rem;padding:8rem 0">
+    <div data-sx="mqGlow" style="position:absolute;width:76vmin;height:76vmin;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle, rgba(124,58,237,0.24) 0%, rgba(124,58,237,0) 70%);filter:blur(80px);pointer-events:none"></div>
+    <div data-sx="mqPersp" style="perspective:900px;display:flex;flex-direction:column;gap:0.4rem">
+      <div data-sx="row1" style="overflow:hidden;padding:0.4rem 0;will-change:transform">
+        <div data-sx="row1inner" style="display:inline-flex;white-space:nowrap;font-family:'Anton',sans-serif;font-size:clamp(4.4rem,14vw,12rem);line-height:0.9;letter-spacing:0.01em;text-transform:uppercase;background:linear-gradient(90deg,#f0abfc 0%,#d946ef 30%,#8b5cf6 60%,#f0abfc 100%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 26px rgba(217,70,239,0.4));animation:shimmer 9s linear infinite">
+          <span>MOVE&nbsp;FAST&nbsp;✦&nbsp;MOVE&nbsp;FAST&nbsp;✦&nbsp;MOVE&nbsp;FAST&nbsp;✦&nbsp;</span><span>MOVE&nbsp;FAST&nbsp;✦&nbsp;MOVE&nbsp;FAST&nbsp;✦&nbsp;MOVE&nbsp;FAST&nbsp;✦&nbsp;</span>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:center;padding:2rem 0;position:relative;z-index:2">
+        <div data-sx="reel" style="width:min(72vw,860px);height:min(46vh,440px);background:rgba(255,255,255,0.04);backdrop-filter:blur(18px);border:1px solid rgba(167,139,250,0.22);border-radius:20px;padding:1rem;box-shadow:0 30px 90px rgba(76,29,149,0.42);will-change:transform">
+          <div style="position:relative;width:100%;height:100%">
+            <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="showreel" shape="rounded" radius="12" placeholder="Drop your showreel poster / hero shot" hint-size="100%,100%"></x-import>
+          </div>
+        </div>
+      </div>
+      <div data-sx="row2" style="overflow:hidden;padding:0.4rem 0;will-change:transform">
+        <div data-sx="row2inner" style="display:inline-flex;white-space:nowrap;font-family:'Anton',sans-serif;font-size:clamp(4.4rem,14vw,12rem);line-height:0.9;letter-spacing:0.01em;text-transform:uppercase;color:transparent;-webkit-text-stroke:1.5px rgba(240,171,252,0.55);filter:drop-shadow(0 0 18px rgba(167,139,250,0.35))">
+          <span>ONE&nbsp;OF&nbsp;THE&nbsp;FEW&nbsp;✦&nbsp;ONE&nbsp;OF&nbsp;THE&nbsp;FEW&nbsp;✦&nbsp;</span><span>ONE&nbsp;OF&nbsp;THE&nbsp;FEW&nbsp;✦&nbsp;ONE&nbsp;OF&nbsp;THE&nbsp;FEW&nbsp;✦&nbsp;</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="start" data-sx="cta" data-screen-label="CTA" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 100%, #1a1024 0%, #000 65%)">
+    <button data-sx="ctaOval" onClick="{{ backToTop }}"
+      style="display:inline-flex;align-items:center;justify-content:center;padding:2.25rem 5rem;border-radius:999px;background:rgba(255,255,255,0.04);backdrop-filter:blur(24px);border:1px solid rgba(240,171,252,0.22);box-shadow:0 30px 80px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.12);cursor:pointer;transition:transform 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease"
+      style-hover="transform:translateY(-3px) scale(1.02);border-color:rgba(240,171,252,0.55);box-shadow:0 40px 100px rgba(76,29,149,0.5), inset 0 1px 0 rgba(255,255,255,0.22), 0 0 45px rgba(217,70,239,0.2)">
+      <span style="font-family:'Playfair Display',Georgia,serif;font-size:2.4rem;font-weight:600;letter-spacing:0.03em;background:linear-gradient(120deg,#ffffff 0%,#f0abfc 35%,#ffffff 55%,#c4b5fd 80%,#ffffff 100%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 6s linear infinite">Get started</span>
+    </button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;starCount&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:650,&quot;min&quot;:150,&quot;max&quot;:1200,&quot;step&quot;:50,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Starfield&quot;},&quot;expansion&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:4,&quot;min&quot;:1,&quot;max&quot;:10,&quot;step&quot;:0.5,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Starfield&quot;},&quot;scrubSmoothness&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:1,&quot;min&quot;:0,&quot;max&quot;:3,&quot;step&quot;:0.25,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Motion&quot;},&quot;glitch&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Motion&quot;},&quot;showGrid&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Backdrop&quot;}}">
+class Component extends DCLogic {
+  componentDidMount() {
+    // Generation token: only the newest mount owns the global ctx/renderer/loops.
+    this._gen = window.__sxGen = (window.__sxGen || 0) + 1;
+    this._mx = 0; this._my = 0;
+    setTimeout(() => {
+      if (this._gen !== window.__sxGen) return; // a newer mount took over
+      this.initStarfield();
+      const wait = () => {
+        if (this._gen !== window.__sxGen || this._ctx) return;
+        if (window.gsap && window.ScrollTrigger) this.init();
+        else setTimeout(wait, 80);
+      };
+      wait();
+    }, 140);
+  }
+  componentWillUnmount() {
+    if (this._gen === window.__sxGen) window.__sxGen++; // retire my generation only if I'm current
+    clearTimeout(this._flickT);
+    cancelAnimationFrame(this._workRAF);
+    cancelAnimationFrame(this._threeRAF);
+    if (this._onMouse) window.removeEventListener('mousemove', this._onMouse);
+    if (this._tickFn && window.gsap) window.gsap.ticker.remove(this._tickFn);
+    if (this._ro) this._ro.disconnect();
+    if (this._renderer) { this._renderer.dispose(); this._renderer = null; }
+    if (this._ctx && window.__sxCtx3 === this._ctx) { this._ctx.revert(); window.__sxCtx3 = null; }
+    this._ctx = null;
+  }
+
+  initStarfield() {
+    if (this._starsReady) return;
+    const canvas = document.querySelector('[data-sx="glassCanvas"]');
+    const wrap = document.querySelector('[data-sx="prismWrap"]');
+    if (!canvas || !wrap) return;
+    this._starsReady = true;
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let width = 1, height = 1, centerX = 0, centerY = 0;
+    const resize = () => {
+      width = wrap.clientWidth || window.innerWidth;
+      height = wrap.clientHeight || window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      centerX = width / 2; centerY = height / 2;
+    };
+    resize();
+    this._ro = new ResizeObserver(resize); this._ro.observe(wrap);
+
+    const cfg = { maxDepth: 1000, baseSpeed: 0.8, warpMultiplier: 0.22 };
+    const starCount = Math.round(this.props.starCount ?? 650);
+    const sensitivity = this.props.expansion ?? 4.0;
+    const repulsionRadius = 180;
+    const mk = () => {
+      const isRing = Math.random() > 0.35;
+      const ringRadius = isRing ? (0.65 + Math.random() * 0.6) : (Math.random() * 0.65);
+      const angle = Math.random() * Math.PI * 2;
+      const noiseX = (Math.random() - 0.5) * 0.25, noiseY = (Math.random() - 0.5) * 0.25;
+      const wave = 1 + Math.sin(angle * 4) * 0.12;
+      const sa = Math.random() * Math.PI * 2, sd = Math.random() * 1200 + 80;
+      const bright = Math.random() > 0.9;
+      return {
+        circleX: Math.cos(angle) * ringRadius * wave + noiseX,
+        circleY: Math.sin(angle) * ringRadius * wave + noiseY,
+        scatterX: Math.cos(sa) * sd, scatterY: Math.sin(sa) * sd,
+        z: Math.random() * cfg.maxDepth,
+        size: bright ? (Math.random() * 0.5 + 0.8) : (Math.random() * 0.45 + 0.15),
+        color: bright ? '#f5d0fe' : '#ffffff', bright,
+        dispX: 0, dispY: 0,
+      };
+    };
+    const stars = [];
+    for (let i = 0; i < starCount; i++) stars.push(mk());
+
+    const lerp = (a, b, t) => (1 - t) * a + b * t;
+    let smProg = 0, lastProg = 0, smVel = 0, lastT = performance.now();
+    const t0 = performance.now();
+    const smooth = (rate, dt) => 1 - Math.pow(1 - rate, dt);    // frame-rate-independent lerp
+    const loop = () => {
+      if (this._gen !== window.__sxGen) return;
+      const now = performance.now();
+      const dt = Math.min(3, Math.max(0.3, (now - lastT) / 16.667)); // frames elapsed, clamped
+      lastT = now;
+      const intro = Math.min(1, (now - t0) / 1600);
+      const introE = 1 - Math.pow(1 - intro, 3);
+      smProg += ((this._heroProg || 0) - smProg) * smooth(0.055, dt); // eased scroll progress
+      const rawVel = Math.abs(smProg - lastProg); lastProg = smProg;
+      smVel += (rawVel - smVel) * smooth(0.05, dt);
+      const velPx = Math.min(9, smVel * 1500);                   // px-equivalent, capped to soften spikes
+      const scrollFraction = smProg;
+      const e = Math.min(1, scrollFraction / 0.6);
+      const easeT = e * e * (3 - 2 * e);                         // smoothstep circle -> warp morph
+      const currentSpeed = cfg.baseSpeed + velPx * cfg.warpMultiplier;
+      const step = currentSpeed * dt;                            // dt-scaled travel this frame
+
+      const mx = ((this._mx || 0) * 0.5 + 0.5) * width;           // normalized mouse -> px
+      const my = ((this._my || 0) * 0.5 + 0.5) * height;
+
+      ctx.clearRect(0, 0, width, height);
+      const circleRadius = Math.min(width, height) * 0.24;
+      const fadeOut = 1 - Math.max(0, (smProg - 0.82) / 0.18);    // clear for work section near pin end
+      wrap.style.opacity = (introE * Math.max(0, fadeOut)).toFixed(3);
+
+      for (const s of stars) {
+        s.z -= step;
+        if (s.z <= 0) { s.z = cfg.maxDepth; const a = Math.random() * Math.PI * 2, d = Math.random() * 1200 + 80; s.scatterX = Math.cos(a) * d; s.scatterY = Math.sin(a) * d; }
+        const cpx = s.circleX * circleRadius + centerX, cpy = s.circleY * circleRadius + centerY;
+        const spread = 1 + scrollFraction * sensitivity;
+        const f = 120 / s.z;
+        const wpx = s.scatterX * spread * f + centerX, wpy = s.scatterY * spread * f + centerY;
+        const pz = s.z + step, pf = 120 / pz;
+        const pwx = s.scatterX * spread * pf + centerX, pwy = s.scatterY * spread * pf + centerY;
+        const bx = lerp(cpx, wpx, easeT), by = lerp(cpy, wpy, easeT);
+        const pbx = lerp(cpx, pwx, easeT), pby = lerp(cpy, pwy, easeT);
+        const ddx = bx - mx, ddy = by - my, dist = Math.sqrt(ddx * ddx + ddy * ddy);
+        let tdx = 0, tdy = 0;
+        if (dist < repulsionRadius) { const force = (repulsionRadius - dist) / repulsionRadius, push = force * 65; tdx = (ddx / (dist || 1)) * push; tdy = (ddy / (dist || 1)) * push; }
+        s.dispX += (tdx - s.dispX) * smooth(0.08, dt); s.dispY += (tdy - s.dispY) * smooth(0.08, dt);
+        const adf = 1 - easeT;
+        const px = bx + s.dispX * adf, py = by + s.dispY * adf;
+        const ppx = pbx + s.dispX * adf, ppy = pby + s.dispY * adf;
+        const r = Math.max(0.4, Math.min(2.2, s.size * (1 + f * 0.08)));
+        if (px < 0 || px > width || py < 0 || py > height) continue;
+        if (easeT > 0.15 && velPx > 2.5) {
+          ctx.strokeStyle = 'rgba(240,171,252,0.16)'; ctx.lineWidth = r * 2.8; ctx.beginPath(); ctx.moveTo(ppx, ppy); ctx.lineTo(px, py); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = r; ctx.beginPath(); ctx.moveTo(ppx, ppy); ctx.lineTo(px, py); ctx.stroke();
+        } else {
+          if (r > 0.7) { ctx.fillStyle = s.bright ? 'rgba(240,171,252,0.22)' : 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.arc(px, py, r * 2.8, 0, Math.PI * 2); ctx.fill(); }
+          ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      this._threeRAF = requestAnimationFrame(loop);
+    };
+    this._threeRAF = requestAnimationFrame(loop);
+  }
+
+  init() {
+    const gsap = window.gsap, ST = window.ScrollTrigger;
+    gsap.registerPlugin(ST);
+    if (window.__sxCtx3) { try { window.__sxCtx3.revert(); } catch (e) {} }
+    this._ctx = window.__sxCtx3 = gsap.context(() => { this.build(gsap, ST); });
+  }
+  build(gsap, ST) {
+    // The runtime swallows window scroll events, so poll scroll position on gsap's ticker
+    // and drive ScrollTrigger.update() ourselves.
+    let lastY = -1;
+    this._tickFn = () => {
+      const y = window.pageYOffset || document.documentElement.scrollTop;
+      if (y !== lastY) { lastY = y; ST.update(); }
+    };
+    gsap.ticker.add(this._tickFn);
+    const scrub = this.props.scrubSmoothness ?? 1;
+    const q = s => document.querySelector(`[data-sx="${s}"]`);
+    const qa = s => Array.from(document.querySelectorAll(`[data-sx="${s}"]`));
+
+    // Entrance
+    gsap.from(qa('ltr'), { yPercent: 115, rotateX: -85, opacity: 0, duration: 1.1, ease: 'back.out(1.4)', stagger: 0.07, delay: 0.15 });
+    gsap.from(q('heroKicker'), { opacity: 0, letterSpacing: '0.9em', duration: 1.3, ease: 'power3.out', delay: 0.4 });
+    gsap.from(q('heroSub'), { opacity: 0, y: 16, duration: 1, delay: 0.85 });
+
+    // Floating orbs
+    gsap.to(q('orb1'), { x: 70, y: 50, duration: 9, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    gsap.to(q('orb2'), { x: -60, y: -70, duration: 11, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    gsap.to(q('orb3'), { x: 40, y: -40, duration: 7, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+
+    // Mouse parallax: feeds the 3D glass + drifts the hero text
+    const qTxtX = gsap.quickTo(q('heroText'), 'x', { duration: 1.2, ease: 'power3' });
+    const qTxtY = gsap.quickTo(q('heroText'), 'y', { duration: 1.2, ease: 'power3' });
+    this._onMouse = e => {
+      const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+      this._mx = nx; this._my = ny;
+      qTxtX(nx * -14); qTxtY(ny * -8);
+    };
+    window.addEventListener('mousemove', this._onMouse);
+
+    // Hero pin: the 3D triangle rotates + expands with scroll (progress eased in the render loop)
+    const heroTl = gsap.timeline({
+      scrollTrigger: {
+        trigger: q('hero'), start: 'top top', end: '+=180%', pin: true, scrub,
+        onUpdate: self => { this._heroProg = self.progress; }
+      }
+    });
+    heroTl
+      .to(q('heroTitle'), { letterSpacing: '0.22em', scale: 1.18, ease: 'none', duration: 1 }, 0)
+      .to(q('heroSub'), { opacity: 0, y: -20, duration: 0.3 }, 0.1)
+      .to(q('heroKicker'), { opacity: 0, duration: 0.3 }, 0.1)
+      .to(q('heroHint'), { opacity: 0, duration: 0.2 }, 0)
+      .to(q('orb1'), { xPercent: -30, opacity: 0.4, ease: 'none', duration: 1 }, 0)
+      .to(q('orb2'), { xPercent: 30, opacity: 0.4, ease: 'none', duration: 1 }, 0)
+      .to(q('heroText'), { opacity: 0, filter: 'blur(6px)', duration: 0.35 }, 0.68);
+    if (q('grid')) heroTl.to(q('grid'), { backgroundPosition: '0px 140px', ease: 'none', duration: 1 }, 0);
+
+    if (this.props.glitch ?? true) {
+      const t = q('heroTitle');
+      const flick = () => {
+        if (this._gen !== window.__sxGen) return;
+        gsap.to(t, { x: gsap.utils.random(-4, 4), skewX: gsap.utils.random(-3, 3), opacity: 0.75, duration: 0.05, yoyo: true, repeat: 1, onComplete: () => gsap.set(t, { x: 0, skewX: 0, opacity: 1 }) });
+        this._flickT = setTimeout(flick, gsap.utils.random(1800, 4200));
+      };
+      this._flickT = setTimeout(flick, 1600);
+    }
+
+    // Work: pinned horizontal sweep (track driven by scroll)
+    const track = q('track');
+    gsap.timeline({ scrollTrigger: { trigger: q('work'), start: 'top top', end: '+=280%', pin: true, scrub } })
+      .to(track, { x: () => -(track.scrollWidth - window.innerWidth * 0.68), ease: 'none' });
+
+    // Continuous per-card depth + float + moving shine (runs every frame so idle cards still breathe)
+    const cards = qa('card'), imgs = qa('cardImg'), shines = qa('cardShine');
+    const workTick = () => {
+      if (this._gen !== window.__sxGen) return;
+      const vw = window.innerWidth, now = performance.now() * 0.001;
+      let nearest = 0, nd = 1e9;
+      cards.forEach((c, i) => {
+        const r = c.getBoundingClientRect();
+        const d = (r.left + r.width / 2 - vw / 2) / (vw / 2);
+        const ad = Math.min(2, Math.abs(d));
+        gsap.set(c, {
+          rotateY: gsap.utils.clamp(-46, 46, -d * 44),
+          z: -ad * 300,
+          scale: 1 - Math.min(0.2, ad * 0.17),
+          opacity: 1 - Math.min(0.6, ad * 0.42),
+          y: Math.sin(now * 0.9 + i * 1.3) * 12,
+        });
+        if (imgs[i]) gsap.set(imgs[i], { x: gsap.utils.clamp(-46, 46, -d * 40), scale: 1.16 });
+        if (shines[i]) gsap.set(shines[i], { opacity: Math.max(0, 1 - ad * 2.2) * 0.85, backgroundPositionX: `${50 - d * 90}%` });
+        if (ad < nd) { nd = ad; nearest = i; }
+      });
+      const idx = q('workIndex');
+      if (idx) idx.textContent = `0${nearest + 1} / 0${cards.length}`;
+      this._workRAF = requestAnimationFrame(workTick);
+    };
+    this._workRAF = requestAnimationFrame(workTick);
+
+    // Vision
+    gsap.timeline({ scrollTrigger: { trigger: q('vision'), start: 'top bottom', end: 'bottom top', scrub } })
+      .fromTo(q('visionBig'), { xPercent: 12 }, { xPercent: -22, ease: 'none' }, 0)
+      .fromTo(q('prism'), { rotate: -18, scale: 0.9 }, { rotate: 14, scale: 1.05, ease: 'none' }, 0);
+    gsap.from(q('visionCopy'), {
+      opacity: 0, y: 40, duration: 1, ease: 'power2.out',
+      scrollTrigger: { trigger: q('vision'), start: 'top 55%' }
+    });
+
+    // Marquee: infinite drift + scroll counter-move + 3D tilt + velocity skew
+    gsap.to(q('row1inner'), { xPercent: -50, duration: 22, ease: 'none', repeat: -1 });
+    gsap.fromTo(q('row2inner'), { xPercent: -50 }, { xPercent: 0, duration: 26, ease: 'none', repeat: -1 });
+    gsap.timeline({ scrollTrigger: { trigger: q('marquee'), start: 'top bottom', end: 'bottom top', scrub } })
+      .fromTo(q('row1'), { xPercent: 6 }, { xPercent: -10, ease: 'none' }, 0)
+      .fromTo(q('row2'), { xPercent: -6 }, { xPercent: 10, ease: 'none' }, 0)
+      .fromTo(q('mqPersp'), { rotateX: 12 }, { rotateX: -12, ease: 'none' }, 0);
+    ST.create({
+      trigger: q('marquee'), start: 'top bottom', end: 'bottom top',
+      onUpdate: self => {
+        const v = gsap.utils.clamp(-12, 12, self.getVelocity() / -260);
+        gsap.to([q('row1inner'), q('row2inner')], { skewX: v, duration: 0.6, ease: 'power2.out', overwrite: 'auto' });
+      }
+    });
+    gsap.from(q('reel'), {
+      scale: 0.86, opacity: 0, rotateX: 14, duration: 1.1, ease: 'power3.out',
+      scrollTrigger: { trigger: q('marquee'), start: 'top 60%' }
+    });
+
+    gsap.from(q('ctaOval'), {
+      scale: 0.9, opacity: 0, duration: 1, ease: 'power2.out',
+      scrollTrigger: { trigger: q('cta'), start: 'top 65%' }
+    });
+
+    ST.refresh();
+  }
+  renderVals() {
+    return {
+      showGrid: this.props.showGrid ?? true,
+      cards: [
+        { slotId: 'work-1', title: 'Aurora', tag: 'Identity', accent: '#f0abfc', glow: 'linear-gradient(140deg, rgba(217,70,239,0.18), rgba(0,0,0,0))', placeholder: 'Project shot — Aurora' },
+        { slotId: 'work-2', title: 'Nocturne', tag: 'E-commerce', accent: '#a78bfa', glow: 'linear-gradient(140deg, rgba(124,58,237,0.2), rgba(0,0,0,0))', placeholder: 'Project shot — Nocturne' },
+        { slotId: 'work-3', title: 'Halcyon', tag: 'Campaign', accent: '#e879d2', glow: 'linear-gradient(140deg, rgba(232,121,210,0.16), rgba(0,0,0,0))', placeholder: 'Project shot — Halcyon' },
+        { slotId: 'work-4', title: 'Meridian', tag: 'Product film', accent: '#c4b5fd', glow: 'linear-gradient(140deg, rgba(139,92,246,0.18), rgba(0,0,0,0))', placeholder: 'Project shot — Meridian' },
+      ],
+      backToTop: () => {
+        // When this page is embedded as the site's landing (inside the React
+        // app's iframe), the "Get started" CTA hands off to the app instead of
+        // scrolling. Opened on its own (e.g. from the gallery), it just scrolls
+        // back to the top as before.
+        if (window.parent !== window) {
+          try { window.parent.postMessage({ type: 'w1-enter-app' }, '*'); return; } catch (e) {}
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>
