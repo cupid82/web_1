@@ -7,8 +7,9 @@ import { useEffect, useRef } from 'react';
 // (see public/experiences/), so we host it in an iframe rather than porting it.
 //
 // The page's final "Get started" CTA posts { type: 'w1-enter-app' } up to us
-// (see the backToTop handler in scroll-experience-v3.dc.html); we turn that
-// into "enter the app" via onEnter().
+// (see the backToTop handler in scroll-experience-v3.dc.html); if an onEnter
+// handler is provided we call it. As the app's final page there's nothing
+// after it, so onEnter is optional.
 export default function Landing({ onEnter }) {
   const ref = useRef(null);
 
@@ -16,7 +17,7 @@ export default function Landing({ onEnter }) {
     function onMsg(e) {
       // Only accept our handshake, and only from THIS iframe (same-origin).
       if (e.source !== ref.current?.contentWindow) return;
-      if (e.data && e.data.type === 'w1-enter-app') onEnter();
+      if (e.data && e.data.type === 'w1-enter-app') onEnter?.();
     }
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);

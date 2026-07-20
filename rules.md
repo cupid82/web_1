@@ -211,8 +211,9 @@ Unless requested otherwise:
 - Keep responses concise.
 - Focus on the implementation.
 
----
 
+
+---
 # Final Rule
 
 The best solution is the smallest correct solution.

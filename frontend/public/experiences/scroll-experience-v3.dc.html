@@ -138,6 +138,7 @@ class Component extends DCLogic {
     setTimeout(() => {
       if (this._gen !== window.__sxGen) return; // a newer mount took over
       this.initStarfield();
+      this.initCursorTrail();
       const wait = () => {
         if (this._gen !== window.__sxGen || this._ctx) return;
         if (window.gsap && window.ScrollTrigger) this.init();
@@ -152,6 +153,12 @@ class Component extends DCLogic {
     cancelAnimationFrame(this._workRAF);
     cancelAnimationFrame(this._threeRAF);
     if (this._onMouse) window.removeEventListener('mousemove', this._onMouse);
+    cancelAnimationFrame(this._trailRAF);
+    if (this._onTrailMove) window.removeEventListener('mousemove', this._onTrailMove);
+    if (this._onTrailResize) window.removeEventListener('resize', this._onTrailResize);
+    if (this._trailRO) this._trailRO.disconnect();
+    if (this._trailCanvas && this._trailCanvas.parentNode) this._trailCanvas.parentNode.removeChild(this._trailCanvas);
+    this._trailCanvas = null; this._trailReady = false;
     if (this._tickFn && window.gsap) window.gsap.ticker.remove(this._tickFn);
     if (this._ro) this._ro.disconnect();
     if (this._renderer) { this._renderer.dispose(); this._renderer = null; }
@@ -264,6 +271,119 @@ class Component extends DCLogic {
       this._threeRAF = requestAnimationFrame(loop);
     };
     this._threeRAF = requestAnimationFrame(loop);
+  }
+
+  // Pixel-letter cursor trail.
+  // Wherever the pointer goes we stamp small grid-snapped squares, each holding a
+  // random glyph, that then fade out. Positions snap to a fixed grid so the trail
+  // reads as crisp "pixels" rather than a smooth ribbon, and we step along the
+  // path between frames so fast flicks still leave a continuous trail.
+  initCursorTrail() {
+    if (this._trailReady) return;
+    this._trailReady = true;
+    // Drop any orphan canvas from a previous (overlapping) mount before we add ours.
+    document.querySelectorAll('[data-sx="cursorTrail"]').forEach(el => el.remove());
+
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('data-sx', 'cursorTrail');
+    Object.assign(canvas.style, {
+      position: 'fixed', inset: '0', width: '100%', height: '100%',
+      pointerEvents: 'none', zIndex: '9999',
+    });
+    document.body.appendChild(canvas);
+    this._trailCanvas = canvas;
+
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let width = 1, height = 1;
+    const resize = () => {
+      width = window.innerWidth; height = window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    this._onTrailResize = resize;
+    window.addEventListener('resize', resize);
+    this._trailRO = new ResizeObserver(resize);
+    this._trailRO.observe(document.documentElement);
+
+    const CELL = 18;                 // side of each pixel cell, in px
+    const LIFE = 300;                // ms a cell lives before it's fully gone
+    const MAX = 400;                 // hard cap on simultaneous cells
+    const GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789<>{}[]/*+=$#&?'.split('');
+    const COLORS = ['#f0abfc', '#d946ef', '#a78bfa', '#e879f9', '#c4b5fd'];
+    const font = `700 ${Math.round(CELL * 0.72)}px ui-monospace, 'SFMono-Regular', Menlo, monospace`;
+    const hexA = (hex, a) => {
+      const n = parseInt(hex.slice(1), 16);
+      return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+    };
+
+    const cells = [];                // draw order (oldest first)
+    const live = new Map();          // "gx,gy" -> cell, so a cell isn't stacked on itself
+    const spawn = (px, py) => {
+      const gx = Math.round(px / CELL) * CELL;
+      const gy = Math.round(py / CELL) * CELL;
+      const key = gx + ',' + gy;
+      const now = performance.now();
+      const existing = live.get(key);
+      if (existing) { existing.born = now; return; }   // re-light a cell already here
+      const cell = {
+        x: gx, y: gy, key, born: now,
+        char: GLYPHS[(Math.random() * GLYPHS.length) | 0],
+        color: COLORS[(Math.random() * COLORS.length) | 0],
+      };
+      cells.push(cell);
+      live.set(key, cell);
+      if (cells.length > MAX) { const old = cells.shift(); if (live.get(old.key) === old) live.delete(old.key); }
+    };
+
+    let lastX = null, lastY = null;
+    this._onTrailMove = e => {
+      const x = e.clientX, y = e.clientY;
+      if (lastX === null) { lastX = x; lastY = y; spawn(x, y); return; }
+      const dx = x - lastX, dy = y - lastY;
+      const dist = Math.hypot(dx, dy);
+      // sub-steps keep the trail continuous when the cursor moves fast
+      const steps = Math.max(1, Math.min(24, Math.round(dist / (CELL * 0.6))));
+      for (let i = 1; i <= steps; i++) {
+        const sx = lastX + dx * (i / steps), sy = lastY + dy * (i / steps);
+        spawn(sx, sy);
+        for (let j = 0; j < 4; j++) spawn(sx + (Math.random() - 0.5) * CELL * 5, sy + (Math.random() - 0.5) * CELL * 5);
+      }
+      lastX = x; lastY = y;
+    };
+    window.addEventListener('mousemove', this._onTrailMove, { passive: true });
+
+    const loop = () => {
+      if (this._gen !== window.__sxGen) return;
+      const now = performance.now();
+      ctx.clearRect(0, 0, width, height);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = font;
+      for (let i = cells.length - 1; i >= 0; i--) {
+        const c = cells[i];
+        const t = now - c.born;
+        const age = t / LIFE;
+        if (age >= 1) { cells.splice(i, 1); if (live.get(c.key) === c) live.delete(c.key); continue; }
+        const a = 1 - age;             // linear fade
+        const glow = a * a;            // fade the box/glow a touch faster
+        const pop = 0.55 + 0.45 * Math.min(1, t / 120);  // quick scale-in on birth
+        const s = (CELL - 2) * pop;
+        // orange pixel box
+        ctx.fillStyle = hexA('#ff7a1a', 0.55 * glow);
+        ctx.fillRect(c.x - s / 2, c.y - s / 2, s, s);
+        // glyph with a soft neon glow
+        ctx.shadowColor = c.color;
+        ctx.shadowBlur = 7 * glow;
+        ctx.fillStyle = hexA(c.color, 0.9 * a);
+        ctx.fillText(c.char, c.x, c.y);
+        ctx.shadowBlur = 0;
+      }
+      this._trailRAF = requestAnimationFrame(loop);
+    };
+    this._trailRAF = requestAnimationFrame(loop);
   }
 
   init() {
