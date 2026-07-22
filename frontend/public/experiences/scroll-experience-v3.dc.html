@@ -18,6 +18,31 @@ html { scroll-behavior: auto; }
 body { margin: 0; background: #000; color: #f5f5f0; font-family: 'Inter', system-ui, sans-serif; font-weight: 300; line-height: 1.6; overflow-x: hidden; }
 a { color: #f0abfc; text-decoration: none; } a:hover { color: #fff; }
 @keyframes shimmer { to { background-position: 200% center; } }
+/* Selected-work captions — premium ivory + champagne-gold, interactive on hover */
+.wk-scrim { position:absolute; inset:0; z-index:2; pointer-events:none;
+  background:
+    linear-gradient(to top, rgba(6,3,12,0.62) 0%, rgba(6,3,12,0) 34%),
+    linear-gradient(to bottom, rgba(6,3,12,0.5) 0%, rgba(6,3,12,0) 26%),
+    linear-gradient(to right, rgba(6,3,12,0.34) 0%, rgba(6,3,12,0) 44%); }
+.wk-cap { position:absolute; left:clamp(1.2rem,2.6vw,2.6rem); z-index:5; pointer-events:none; }
+.wk-top { top:clamp(1.1rem,2.4vw,2.1rem); }
+.wk-bot { bottom:clamp(1.2rem,2.6vw,2.2rem); }
+.wk-ctx { display:flex; align-items:center; gap:0.7rem; font-family:'Inter',system-ui,sans-serif;
+  font-size:clamp(0.62rem,0.9vw,0.78rem); font-weight:500; letter-spacing:0.34em; text-transform:uppercase;
+  color:#e9cfa0; opacity:0.82; text-shadow:0 1px 12px rgba(0,0,0,0.55);
+  transition:opacity .5s ease, letter-spacing .5s ease, color .5s ease; }
+.wk-ctx::before { content:''; width:clamp(16px,2.4vw,30px); height:1px; flex:0 0 auto;
+  background:linear-gradient(90deg,#e9cfa0,rgba(233,207,160,0)); transition:width .5s cubic-bezier(.2,.7,.2,1); }
+.wk-title { margin:0; font-family:'Playfair Display',Georgia,serif; font-weight:500; font-style:italic;
+  font-size:clamp(1.7rem,3.4vw,3rem); line-height:1; letter-spacing:0.01em; color:#f8f4ec;
+  text-shadow:0 2px 24px rgba(0,0,0,0.62); transition:transform .55s cubic-bezier(.2,.7,.2,1); }
+.wk-line { margin-top:0.7rem; height:1.5px; width:0; border-radius:2px;
+  background:linear-gradient(90deg,#f4dca6 0%,#f0abfc 58%,rgba(240,171,252,0));
+  box-shadow:0 0 14px rgba(244,220,166,0.45); transition:width .6s cubic-bezier(.2,.7,.2,1); }
+.wk-frame:hover .wk-ctx { opacity:1; letter-spacing:0.46em; color:#f6e3ba; }
+.wk-frame:hover .wk-ctx::before { width:clamp(28px,3.6vw,48px); }
+.wk-frame:hover .wk-title { transform:translateY(-5px); }
+.wk-frame:hover .wk-line { width:clamp(54px,7.4vw,108px); }
 </style>
 </helmet>
 <template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0d0714"/><g fill="#f0abfc"><circle cx="50" cy="50" r="2.4"/><circle cx="34" cy="40" r="1.6"/><circle cx="66" cy="42" r="1.6"/><circle cx="40" cy="62" r="1.4"/><circle cx="62" cy="60" r="1.4"/><circle cx="30" cy="55" r="1"/><circle cx="72" cy="54" r="1"/><circle cx="50" cy="30" r="1.2"/></g><text x="50" y="86" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#fff">W.1</text></svg></template>
@@ -53,25 +78,20 @@ a { color: #f0abfc; text-decoration: none; } a:hover { color: #fff; }
 
   <section id="work" data-sx="work" data-screen-label="Work carousel" style="height:100vh;position:relative;overflow:hidden;background:linear-gradient(180deg, #000 0%, #0d0714 50%, #000 100%)">
     <div style="position:absolute;top:3.2rem;left:0;right:0;display:flex;align-items:baseline;justify-content:space-between;padding:0 2.4rem;z-index:3">
-      <h2 style="font-family:'Playfair Display',Georgia,serif;font-weight:500;font-size:1.6rem;margin:0;color:#f5f5f0">Selected work <span style="color:#d946ef">—</span></h2>
+      <h2 style="font-family:'Playfair Display',Georgia,serif;font-weight:500;font-size:clamp(2.4rem,5vw,4rem);line-height:1;margin:0;color:#f5f5f0">Selected work <span style="color:#d946ef">—</span></h2>
       <div data-sx="workIndex" style="font-size:0.75rem;letter-spacing:0.3em;color:rgba(240,171,252,0.6)">01 / 04</div>
     </div>
     <div style="position:absolute;inset:0;display:flex;align-items:center;perspective:1400px;perspective-origin:50% 50%">
       <div data-sx="track" style="display:flex;gap:4.5vw;padding-left:32vw;align-items:center;transform-style:preserve-3d;will-change:transform">
         <sc-for list="{{ cards }}" as="card" hint-placeholder-count="4">
-          <div data-sx="card" style="flex:0 0 auto;width:min(44vw,560px);transform-style:preserve-3d;will-change:transform">
-            <div style="background:rgba(255,255,255,0.04);backdrop-filter:blur(18px);border:1px solid rgba(240,171,252,0.16);border-radius:20px;padding:1rem;box-shadow:0 30px 80px rgba(0,0,0,0.6)">
-              <div style="height:min(52vh,420px);position:relative;overflow:hidden;border-radius:12px">
-                <div data-sx="cardImg" style="position:absolute;inset:-8%;will-change:transform">
-                  <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ card.slotId }}" shape="rect" placeholder="{{ card.placeholder }}" hint-size="100%,100%"></x-import>
-                </div>
-                <div style="position:absolute;inset:0;background:{{ card.glow }};pointer-events:none;z-index:2"></div>
-                <div data-sx="cardShine" style="position:absolute;inset:0;background:linear-gradient(115deg, transparent 38%, rgba(255,255,255,0.22) 50%, transparent 62%);background-size:220% 100%;pointer-events:none;z-index:3;opacity:0"></div>
+          <div data-sx="card" style="flex:0 0 auto;width:min(82vw,1280px);transform-style:preserve-3d;will-change:transform">
+            <div class="wk-frame" style="aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:20px;box-shadow:0 34px 90px rgba(0,0,0,0.6)">
+              <div data-sx="cardImg" style="position:absolute;inset:-8%;will-change:transform">
+                <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ card.slotId }}" shape="rect" src="{{ card.src }}" placeholder="{{ card.placeholder }}" hint-size="100%,100%"></x-import>
               </div>
-              <div style="display:flex;align-items:baseline;justify-content:space-between;padding:1.1rem 0.5rem 0.4rem">
-                <div style="font-family:'Playfair Display',Georgia,serif;font-size:1.25rem;color:#f5f5f0">{{ card.title }}</div>
-                <div style="font-size:0.72rem;letter-spacing:0.25em;text-transform:uppercase;color:{{ card.accent }}">{{ card.tag }}</div>
-              </div>
+              <div class="wk-scrim"></div>
+              <div class="wk-cap wk-top"><div class="wk-ctx">{{ card.context }}</div></div>
+              <div class="wk-cap wk-bot"><h3 class="wk-title">{{ card.title }}</h3><div class="wk-line"></div></div>
             </div>
           </div>
         </sc-for>
@@ -458,8 +478,15 @@ class Component extends DCLogic {
     gsap.timeline({ scrollTrigger: { trigger: q('work'), start: 'top top', end: '+=280%', pin: true, scrub } })
       .to(track, { x: () => -(track.scrollWidth - window.innerWidth * 0.68), ease: 'none' });
 
-    // Continuous per-card depth + float + moving shine (runs every frame so idle cards still breathe)
-    const cards = qa('card'), imgs = qa('cardImg'), shines = qa('cardShine');
+    // Continuous per-card depth + float (runs every frame so idle cards still breathe)
+    const cards = qa('card'), imgs = qa('cardImg');
+    // Staggered fade-in: as the section scrolls into view each card eases up
+    // from below, unblurs and fades on — one after another (i * stagger).
+    const reveal = { v: 0 };
+    gsap.fromTo(reveal, { v: 0 }, {
+      v: 1, ease: 'none',
+      scrollTrigger: { trigger: q('work'), start: 'top 85%', end: 'top 40%', scrub: 0.8 }
+    });
     const workTick = () => {
       if (this._gen !== window.__sxGen) return;
       const vw = window.innerWidth, now = performance.now() * 0.001;
@@ -468,15 +495,17 @@ class Component extends DCLogic {
         const r = c.getBoundingClientRect();
         const d = (r.left + r.width / 2 - vw / 2) / (vw / 2);
         const ad = Math.min(2, Math.abs(d));
+        const cr = gsap.utils.clamp(0, 1, reveal.v * 1.8 - i * 0.2);
+        const ecr = cr * cr * (3 - 2 * cr);              // smoothstep per-card reveal
         gsap.set(c, {
-          rotateY: gsap.utils.clamp(-46, 46, -d * 44),
-          z: -ad * 300,
-          scale: 1 - Math.min(0.2, ad * 0.17),
-          opacity: 1 - Math.min(0.6, ad * 0.42),
-          y: Math.sin(now * 0.9 + i * 1.3) * 12,
+          rotateY: gsap.utils.clamp(-40, 40, d * 38),
+          z: -ad * 260,
+          scale: (1 - Math.min(0.22, ad * 0.16)) * (0.94 + 0.06 * ecr),
+          opacity: gsap.utils.clamp(0, 1, 1 - Math.pow(ad, 1.6) * 0.62) * ecr,
+          y: Math.sin(now * 0.9 + i * 1.3) * 12 + (1 - ecr) * 70,
+          filter: ecr < 0.999 ? `blur(${((1 - ecr) * 12).toFixed(2)}px)` : 'none',
         });
         if (imgs[i]) gsap.set(imgs[i], { x: gsap.utils.clamp(-46, 46, -d * 40), scale: 1.16 });
-        if (shines[i]) gsap.set(shines[i], { opacity: Math.max(0, 1 - ad * 2.2) * 0.85, backgroundPositionX: `${50 - d * 90}%` });
         if (ad < nd) { nd = ad; nearest = i; }
       });
       const idx = q('workIndex');
@@ -524,10 +553,10 @@ class Component extends DCLogic {
     return {
       showGrid: this.props.showGrid ?? true,
       cards: [
-        { slotId: 'work-1', title: 'Aurora', tag: 'Identity', accent: '#f0abfc', glow: 'linear-gradient(140deg, rgba(217,70,239,0.18), rgba(0,0,0,0))', placeholder: 'Project shot — Aurora' },
-        { slotId: 'work-2', title: 'Nocturne', tag: 'E-commerce', accent: '#a78bfa', glow: 'linear-gradient(140deg, rgba(124,58,237,0.2), rgba(0,0,0,0))', placeholder: 'Project shot — Nocturne' },
-        { slotId: 'work-3', title: 'Halcyon', tag: 'Campaign', accent: '#e879d2', glow: 'linear-gradient(140deg, rgba(232,121,210,0.16), rgba(0,0,0,0))', placeholder: 'Project shot — Halcyon' },
-        { slotId: 'work-4', title: 'Meridian', tag: 'Product film', accent: '#c4b5fd', glow: 'linear-gradient(140deg, rgba(139,92,246,0.18), rgba(0,0,0,0))', placeholder: 'Project shot — Meridian' },
+        { slotId: 'work-1', src: './work-1.jpg', context: 'Spider Lilies · Requiem in White', title: 'Higanbana', placeholder: 'Drop a landscape image' },
+        { slotId: 'work-2', src: './work-2.jpg', context: 'Enchanted Forest · Midnight Falls', title: 'Lumen Vale', placeholder: 'Drop a landscape image' },
+        { slotId: 'work-3', src: './work-3.jpg', context: 'Palace Above the Clouds', title: 'Celestia', placeholder: 'Drop a landscape image' },
+        { slotId: 'work-4', src: './work-4.jpg', context: 'Singularity · The Void', title: 'Event Horizon', placeholder: 'Drop a landscape image' },
       ],
       backToTop: () => {
         // When this page is embedded as the site's landing (inside the React
