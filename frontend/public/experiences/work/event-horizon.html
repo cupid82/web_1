@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event Horizon — W.1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ivory:#f5f5f0; --gold:#e9cfa0; --violet:#f0abfc; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:#000; color:var(--ivory); font-family:'Inter',system-ui,sans-serif; font-weight:300; line-height:1.7; -webkit-font-smoothing:antialiased; }
+  a { color:var(--violet); text-decoration:none; }
+  a:hover { color:#fff; }
+
+  nav { position:fixed; top:0; left:0; right:0; z-index:50; display:flex; align-items:center; justify-content:space-between; padding:1.4rem 2.2rem; mix-blend-mode:difference; }
+  nav .brand { font-family:'Playfair Display',Georgia,serif; font-size:1.3rem; font-weight:600; letter-spacing:0.06em; color:var(--ivory); }
+  .back { display:inline-flex; align-items:center; gap:0.6rem; font-size:0.74rem; letter-spacing:0.24em; text-transform:uppercase; color:rgba(245,245,240,0.75); }
+  .back:hover { color:#fff; }
+  .back .arrow { transition:transform .4s cubic-bezier(.2,.7,.2,1); }
+  .back:hover .arrow { transform:translateX(-5px); }
+
+  main { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:2rem; }
+  .kicker { display:flex; align-items:center; gap:0.8rem; font-size:0.72rem; font-weight:500; letter-spacing:0.36em; text-transform:uppercase; color:var(--gold); margin-bottom:1.4rem; }
+  h1 { margin:0; font-family:'Playfair Display',Georgia,serif; font-weight:500; font-style:italic; font-size:clamp(2.6rem,7vw,5rem); line-height:1; letter-spacing:0.01em; color:#f8f4ec; }
+  .note { margin-top:1.6rem; font-size:0.9rem; letter-spacing:0.02em; color:rgba(245,245,240,0.45); }
+</style>
+</head>
+<body>
+  <nav>
+    <a class="brand" href="../scroll-experience-v3.dc.html">W.1</a>
+    <a class="back" href="../scroll-experience-v3.dc.html#work"><span class="arrow">←</span> Back to work</a>
+  </nav>
+
+  <main>
+    <div class="kicker">Singularity · The Void</div>
+    <h1>Event Horizon</h1>
+    <p class="note">More coming soon.</p>
+  </main>
+</body>
+</html>
