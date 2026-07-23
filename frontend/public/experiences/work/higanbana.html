@@ -64,6 +64,7 @@
   .field{display:flex;flex-direction:column;gap:0.55rem;}
   .field-label{font-size:0.66rem;font-weight:500;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);}
   .modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.45rem;}
+  .modes-2{grid-template-columns:1fr 1fr;}
   .mode-btn{background:rgba(245,245,240,0.04);border:1px solid var(--line);color:var(--muted);padding:0.5rem 0.4rem;border-radius:9px;font-family:'Inter',sans-serif;font-size:0.66rem;font-weight:500;letter-spacing:0.04em;cursor:pointer;transition:all .3s ease;}
   .mode-btn:hover{background:rgba(245,245,240,0.08);color:var(--ivory);}
   .mode-btn.active{background:rgba(233,207,160,0.14);border-color:rgba(233,207,160,0.55);color:var(--gold);}
@@ -81,6 +82,7 @@
   .stage-wrap{display:flex;justify-content:center;align-items:center;}
   .monolith{position:relative;width:100%;max-width:500px;aspect-ratio:768/1000;border-radius:20px;border:1px solid var(--line);background:#100a18;overflow:hidden;cursor:crosshair;user-select:none;box-shadow:0 40px 80px rgba(0,0,0,0.55);transition:border-color .5s ease,box-shadow .5s ease;}
   .monolith:hover{border-color:rgba(233,207,160,0.35);box-shadow:0 40px 90px rgba(233,207,160,0.12);}
+  .monolith.sq{aspect-ratio:1/1;max-width:560px;}
   .corner{position:absolute;width:14px;height:14px;border-color:var(--gold);border-style:solid;opacity:0.5;z-index:6;pointer-events:none;}
   .c-tl{top:14px;left:14px;border-width:1px 0 0 1px;}
   .c-tr{top:14px;right:14px;border-width:1px 1px 0 0;}
@@ -148,6 +150,14 @@
           <input type="range" id="radius" min="70" max="340" value="150">
 
           <div class="field">
+            <span class="field-label">Specimen</span>
+            <div class="modes modes-2">
+              <button class="mode-btn active" data-spec="limestone">Limestone</button>
+              <button class="mode-btn" data-spec="cube">Glass Cube</button>
+            </div>
+          </div>
+
+          <div class="field">
             <span class="field-label">Spotlight mode</span>
             <div class="modes">
               <button class="mode-btn active" data-mode="soft">Soft</button>
@@ -162,8 +172,8 @@
           </div>
 
           <div class="specs">
-            <div class="spec"><b>Formation</b><span>Karst Pillar N&deg;09</span></div>
-            <div class="spec"><b>Flora</b><span>Spider Lily &amp; Moss</span></div>
+            <div class="spec"><b>Formation</b><span id="specFormation">Karst Pillar N&deg;09</span></div>
+            <div class="spec"><b>Flora</b><span id="specFlora">Spider Lily &amp; Moss</span></div>
           </div>
         </div>
       </section>
@@ -172,7 +182,7 @@
         <div class="monolith reveal-in d5" id="monolith">
           <span class="corner c-tl"></span><span class="corner c-tr"></span>
           <span class="corner c-bl"></span><span class="corner c-br"></span>
-          <span class="tag tag-top">Specimen &middot; Higanbana</span>
+          <span class="tag tag-top" id="tagTop">Specimen &middot; Higanbana</span>
           <span class="tag tag-bot" id="coords">X: 0 &middot; Y: 0</span>
 
           <div class="rock-stage" id="rockStage">
@@ -198,10 +208,19 @@
 
     const rockBase = document.querySelector('.rock-base');
     const rockReveal = document.querySelector('.rock-reveal');
-    const modeBtns = document.querySelectorAll('.mode-btn');
+    const modeBtns = document.querySelectorAll('.mode-btn[data-mode]');
+    const specBtns = document.querySelectorAll('.mode-btn[data-spec]');
     const flipBtn = document.getElementById('flipBtn');
     const pulseBtn = document.getElementById('pulseBtn');
-    const BARE = './higanbana-bare.png', MOSS = './higanbana-moss.jpg';
+    const tagTop = document.getElementById('tagTop');
+    const specFormation = document.getElementById('specFormation');
+    const specFlora = document.getElementById('specFlora');
+    const SPECIMENS = {
+      limestone: { bare: './higanbana-bare.png', lush: './higanbana-moss.jpg', tag: 'Specimen · Higanbana', formation: 'Karst Pillar N°09', flora: 'Spider Lily & Moss', square: false },
+      cube: { bare: './cube-bare.jpg', lush: './cube-green.jpg', tag: 'Specimen · Prisma', formation: 'Prism Lattice N°04', flora: 'Wild Moss & Ivy', square: true }
+    };
+    let spec = SPECIMENS.limestone;
+    Object.values(SPECIMENS).forEach((s) => { new Image().src = s.bare; new Image().src = s.lush; });
 
     const target = { x: 0, y: 0 };
     const current = { x: 0, y: 0 };
@@ -246,10 +265,27 @@
         { duration: 520, easing: 'ease-in-out' }
       );
       setTimeout(() => {
-        rockBase.src = swapped ? MOSS : BARE;
-        rockReveal.src = swapped ? BARE : MOSS;
+        rockBase.src = swapped ? spec.lush : spec.bare;
+        rockReveal.src = swapped ? spec.bare : spec.lush;
       }, 180);
     });
+
+    // Specimen switch: limestone / glass cube
+    specBtns.forEach((btn) => btn.addEventListener('click', () => {
+      if (SPECIMENS[btn.dataset.spec] === spec) return;
+      specBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      spec = SPECIMENS[btn.dataset.spec];
+      swapped = false;
+      monolith.classList.toggle('sq', spec.square);
+      tagTop.textContent = spec.tag;
+      specFormation.textContent = spec.formation;
+      specFlora.textContent = spec.flora;
+      rockStage.animate(
+        [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0.3, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1)' }],
+        { duration: 520, easing: 'ease-in-out' }
+      );
+      setTimeout(() => { rockBase.src = spec.bare; rockReveal.src = spec.lush; }, 180);
+    }));
 
     // Pulse wave: expanding ring from centre
     pulseBtn.addEventListener('click', () => {
