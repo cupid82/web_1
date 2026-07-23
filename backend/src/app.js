@@ -21,10 +21,19 @@ const allowedOrigins = (process.env.CLIENT_URL || '')
 const lanOrigin =
   /^https?:\/\/(localhost|127\.0\.0\.1|(?:10|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+):5173$/;
 
+// The Cloudflare quick tunnel gets a random *.trycloudflare.com subdomain,
+// so match the suffix instead of hardcoding it.
+const tunnelOrigin = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/;
+
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin) || lanOrigin.test(origin)) {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        lanOrigin.test(origin) ||
+        tunnelOrigin.test(origin)
+      ) {
         return callback(null, true);
       }
       return callback(new Error(`Origin not allowed by CORS: ${origin}`));
