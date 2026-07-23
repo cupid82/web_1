@@ -5,15 +5,14 @@
 // Where the backend lives.
 //
 //  1. If VITE_API_URL is set in .env, always use that (explicit override).
-//  2. Otherwise, derive it from whatever host is showing this page.
-//     On your PC that's "localhost"; on your phone it's your PC's LAN IP
-//     (e.g. 172.17.37.190). Using the SAME host the page loaded from means
-//     the API calls follow you to whichever device is viewing the site —
-//     no hardcoded IP to update when your network changes.
+//  2. Otherwise, use the relative path "/api" on the SAME origin the page
+//     loaded from. The Vite dev server proxies "/api" to the backend on
+//     port 5000 (see vite.config.js), so this works on your PC, on your
+//     phone via LAN IP, and through a public tunnel URL — no hardcoded
+//     host or port anywhere.
 function resolveApiUrl() {
   if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
-  const host = window.location.hostname || 'localhost'; // e.g. localhost or 172.17.37.190
-  return `http://${host}:5000/api`;
+  return '/api';
 }
 
 const API_URL = resolveApiUrl();

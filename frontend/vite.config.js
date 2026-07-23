@@ -14,5 +14,13 @@ export default defineConfig({
     // Fail loudly if 5173 is taken instead of silently jumping to 5174
     // (a different port would break the backend's CORS origin check).
     strictPort: true,
+    // Forward "/api" requests to the backend so the frontend can use a
+    // relative URL (see src/services/api.js). The browser only ever talks
+    // to this server, which makes the site work through a public tunnel.
+    proxy: {
+      '/api': 'http://localhost:5000',
+    },
+    // Allow the site to be served through a Cloudflare quick tunnel.
+    allowedHosts: ['.trycloudflare.com'],
   },
 });
