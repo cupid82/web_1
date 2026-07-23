@@ -46,8 +46,8 @@ a { color: #f0abfc; text-decoration: none; } a:hover { color: #fff; }
 /* Transparent click-catcher above the image-slot so the whole card is clickable
    (the slot's shadow-DOM pan/reframe layer otherwise swallows middle clicks). */
 .wk-hit { position:absolute; inset:0; z-index:6; background:transparent; }
-/* Bottom-right "View project" pill — pops up on hover; purely visual, the
-   full-card hit-layer above it handles the actual navigation. */
+/* Bottom-right "View project" pill — always visible so users know the card opens;
+   purely visual, the full-card hit-layer above it handles the actual navigation. */
 .wk-cta { position:absolute; right:clamp(1.2rem,2.6vw,2.6rem); bottom:clamp(1.2rem,2.6vw,2.2rem); z-index:5;
   display:inline-flex; align-items:center; gap:0.6rem; pointer-events:none;
   padding:0.62rem 1.25rem; border-radius:999px;
@@ -55,11 +55,9 @@ a { color: #f0abfc; text-decoration: none; } a:hover { color: #fff; }
   letter-spacing:0.24em; text-transform:uppercase; color:#f8f4ec; white-space:nowrap;
   background:rgba(18,10,26,0.42); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
   border:1px solid rgba(240,171,252,0.32); box-shadow:0 10px 34px rgba(0,0,0,0.42);
-  opacity:0; transform:translateY(16px) scale(0.9);
-  transition:opacity .55s cubic-bezier(.2,.7,.2,1), transform .55s cubic-bezier(.2,.7,.2,1),
-             border-color .5s ease, background .5s ease; }
+  transition:border-color .5s ease, background .5s ease; }
 .wk-cta .wk-arrow { display:inline-block; transition:transform .55s cubic-bezier(.2,.7,.2,1); }
-.wk-frame:hover .wk-cta { opacity:1; transform:translateY(0) scale(1);
+.wk-frame:hover .wk-cta {
   border-color:rgba(240,171,252,0.7); background:rgba(32,19,45,0.58); }
 .wk-frame:hover .wk-cta .wk-arrow { transform:translateX(5px); }
 </style>
@@ -100,10 +98,14 @@ a { color: #f0abfc; text-decoration: none; } a:hover { color: #fff; }
       <h2 style="font-family:'Playfair Display',Georgia,serif;font-weight:500;font-size:clamp(2.4rem,5vw,4rem);line-height:1;margin:0;color:#f5f5f0">Selected work <span style="color:#d946ef">—</span></h2>
       <div data-sx="workIndex" style="font-size:0.75rem;letter-spacing:0.3em;color:rgba(240,171,252,0.6)">01 / 04</div>
     </div>
-    <div style="position:absolute;inset:0;display:flex;align-items:center;perspective:1400px;perspective-origin:50% 50%">
-      <div data-sx="track" style="display:flex;gap:4.5vw;padding-left:32vw;align-items:center;transform-style:preserve-3d;will-change:transform">
+    <!-- No shared perspective / preserve-3d here: a shared 3D space breaks Chrome's
+         hit-testing on the tilted cards (clicks only register in a thin strip, so the
+         cards looked unclickable). Each card gets its own transformPerspective in
+         workTick instead — same look, correct clicks. -->
+    <div style="position:absolute;inset:0;display:flex;align-items:center">
+      <div data-sx="track" style="display:flex;gap:4.5vw;padding-left:32vw;align-items:center;will-change:transform">
         <sc-for list="{{ cards }}" as="card" hint-placeholder-count="4">
-          <div data-sx="card" style="flex:0 0 auto;width:min(82vw,1280px);transform-style:preserve-3d;will-change:transform">
+          <div data-sx="card" style="flex:0 0 auto;width:min(82vw,1280px);will-change:transform">
             <a class="wk-frame" href="{{ card.href }}" style="display:block;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:20px;box-shadow:0 34px 90px rgba(0,0,0,0.6);cursor:pointer">
               <div data-sx="cardImg" style="position:absolute;inset:-8%;will-change:transform;pointer-events:none">
                 <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ card.slotId }}" shape="rect" src="{{ card.src }}" placeholder="{{ card.placeholder }}" hint-size="100%,100%"></x-import>
@@ -532,6 +534,7 @@ class Component extends DCLogic {
         const cr = gsap.utils.clamp(0, 1, reveal.v * 1.8 - i * 0.2);
         const ecr = cr * cr * (3 - 2 * cr);              // smoothstep per-card reveal
         gsap.set(c, {
+          transformPerspective: 1400,
           rotateY: gsap.utils.clamp(-40, 40, d * 38),
           z: -ad * 260,
           scale: (1 - Math.min(0.22, ad * 0.16)) * (0.94 + 0.06 * ecr),
