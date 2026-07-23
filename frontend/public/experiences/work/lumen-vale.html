@@ -10,24 +10,13 @@
 <style>
   :root { --ivory:#f5f5f0; --gold:#e9cfa0; --violet:#f0abfc; }
   * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; background:radial-gradient(130% 100% at 50% 118%, #0c2420 0%, #0c1230 52%, #05070f 100%); color:var(--ivory); font-family:'Inter',system-ui,sans-serif; font-weight:300; line-height:1.7; -webkit-font-smoothing:antialiased; overflow:hidden; }
+  body { margin:0; min-height:100vh; background:#000; color:var(--ivory); font-family:'Inter',system-ui,sans-serif; font-weight:300; line-height:1.7; -webkit-font-smoothing:antialiased; overflow:hidden; }
 
-  /* Midnight aurora drifting over the vale */
-  .aurora { position:fixed; inset:-15%; z-index:0; pointer-events:none;
-    background:
-      radial-gradient(42% 38% at 76% 14%, rgba(150,90,220,0.22), transparent 65%),
-      radial-gradient(46% 42% at 16% 78%, rgba(30,160,140,0.18), transparent 65%),
-      radial-gradient(30% 26% at 60% 62%, rgba(233,207,160,0.09), transparent 70%);
-    animation:aurora 26s ease-in-out infinite alternate; }
-  @keyframes aurora { to { transform:translate(4%,-3%) scale(1.08) rotate(2deg); } }
-
-  /* Fireflies */
-  .fly { position:fixed; z-index:0; width:3px; height:3px; border-radius:50%; background:#ffe9b0; box-shadow:0 0 8px 2px rgba(255,220,140,0.55); pointer-events:none;
-    animation:drift ease-in-out infinite alternate, twinkle ease-in-out infinite; }
-  @keyframes drift { to { transform:translate(var(--dx), var(--dy)); } }
-  @keyframes twinkle { 0%,100% { opacity:0; } 50% { opacity:var(--o); } }
-
-  @media (prefers-reduced-motion: reduce) { .aurora, .fly { animation:none; } .fly { opacity:0.3; } }
+  /* Night sky */
+  .star { position:fixed; z-index:0; border-radius:50%; background:#fff; pointer-events:none;
+    animation:twinkle ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { opacity:0.12; } 50% { opacity:var(--o); } }
+  @media (prefers-reduced-motion: reduce) { .star { animation:none; opacity:0.5; } }
   a { color:var(--violet); text-decoration:none; }
   a:hover { color:#fff; }
 
@@ -48,7 +37,6 @@
 </style>
 </head>
 <body>
-  <div class="aurora"></div>
   <canvas id="fluid"></canvas>
 
   <nav>
@@ -67,22 +55,22 @@
    advect → vorticity → pressure-project) driven by the cursor. Dye glows
    in the page's gold/violet palette and slowly diffuses like ink in water. */
 (() => {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-  // Fireflies wandering up through the vale
-  for (let i = 0; i < 14; i++) {
-    const f = document.createElement('span');
-    f.className = 'fly';
-    f.style.left = Math.random() * 100 + '%';
-    f.style.top = 30 + Math.random() * 65 + '%';
-    f.style.setProperty('--dx', (Math.random() * 90 - 45) + 'px');
-    f.style.setProperty('--dy', (-50 - Math.random() * 130) + 'px');
-    f.style.setProperty('--o', 0.35 + Math.random() * 0.5);
-    f.style.animationDuration = (9 + Math.random() * 10) + 's, ' + (2.5 + Math.random() * 3) + 's';
-    f.style.animationDelay = -Math.random() * 12 + 's, ' + Math.random() * 3 + 's';
-    document.body.appendChild(f);
+  // Starfield — mostly faint pinpricks, a few bright ones with a soft halo
+  for (let i = 0; i < 170; i++) {
+    const s = document.createElement('span');
+    s.className = 'star';
+    const size = Math.random() < 0.85 ? 0.8 + Math.random() : 2 + Math.random() * 1.4;
+    s.style.width = s.style.height = size.toFixed(1) + 'px';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 100 + '%';
+    s.style.setProperty('--o', 0.35 + Math.random() * 0.65);
+    if (size > 2) s.style.boxShadow = '0 0 6px 1px rgba(255,255,255,0.4)';
+    s.style.animationDuration = 2 + Math.random() * 6 + 's';
+    s.style.animationDelay = -Math.random() * 8 + 's';
+    document.body.appendChild(s);
   }
 
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const canvas = document.getElementById('fluid');
   const gl = canvas.getContext('webgl2', { alpha: false, depth: false, stencil: false, antialias: false });
   if (!gl || !gl.getExtension('EXT_color_buffer_float')) return;
