@@ -202,11 +202,14 @@ window.ValeTrail = null;
   };
 
   /* ---------- the shared backdrop ----------
-     Sampled once per pixel by both display shaders. Kept dark on purpose:
-     the canvas screens over the page, so anything bright here would wash
-     out the type underneath. */
+     Sampled once per pixel by both display shaders, but each mode passes its
+     own palette, so Ink and Water can look nothing alike. The canvas screens
+     over the page, so brightness here is capped by how much the type
+     underneath can take before it washes out. */
   const BACKDROP = `
     uniform vec2 uRes; uniform float uScroll, uDpr, uTime;
+    uniform vec3 uFieldBase, uColA, uColB, uColC;
+    uniform float uFieldGain, uLatticeGain;
 
     float hash (vec2 p) {
       p = fract(p * vec2(233.34, 851.73));
@@ -234,11 +237,12 @@ window.ValeTrail = null;
       vec2 q = fieldUv(uv);
       float a = fbm(q * vec2(1.5, 2.1) + vec2(uTime * 0.030, -uTime * 0.019));
       float b = fbm(q * vec2(2.1, 1.3) + vec2(-uTime * 0.024, uTime * 0.031) + 5.7);
-      vec3 c = vec3(0.0);
-      c += vec3(0.40, 0.16, 0.88) * pow(a, 2.3) * 0.42;        // violet
-      c += vec3(0.08, 0.62, 0.70) * pow(b, 2.5) * 0.36;        // teal
-      c += vec3(0.98, 0.74, 0.34) * pow(a * b, 3.2) * 0.55;    // gold where they cross
-      return c;
+      vec3 c = uColA * pow(a, 2.3);
+      c += uColB * pow(b, 2.5);
+      c += uColC * pow(a * b, 3.2);          // the third colour only where the two cross
+      // uFieldBase lifts the whole page off pure black, so there is always
+      // something for the water to bend.
+      return uFieldBase + c * uFieldGain;
     }
 
     // The crisp part: a dot lattice on a hairline grid. This is what makes
@@ -253,8 +257,40 @@ window.ValeTrail = null;
       vec2 fl = abs(fract(p / rule) - 0.5) * rule;
       g += (1.0 - smoothstep(0.0, 1.0 * uDpr, fl.y)) * 0.035;
       g += (1.0 - smoothstep(0.0, 1.0 * uDpr, fl.x)) * 0.035;
-      return g;
+      return g * uLatticeGain;
     }`;
+
+  /* Ink keeps the palette it has always had; Water borrows the periwinkle and
+     lilac the reference site is built on (its page sits on rgb(196,197,241)),
+     lifted well off black so the refraction actually has something to show. */
+  const PALETTES = {
+    ink: {
+      base: [0.000, 0.000, 0.000],
+      a: [0.168, 0.067, 0.370],   // violet
+      b: [0.029, 0.223, 0.252],   // teal
+      c: [0.539, 0.407, 0.187],   // gold where they cross
+      gain: 1.0, lattice: 1.0,
+    },
+    water: {
+      base: [0.080, 0.076, 0.155],   // never-black periwinkle floor
+      a: [0.391, 0.340, 0.808],      // periwinkle
+      b: [0.434, 0.364, 0.686],      // lilac
+      c: [0.450, 0.660, 0.750],      // pale ice-blue at the crossings
+      gain: 1.7, lattice: 1.9,
+    },
+  };
+  function setBackdrop(gl, prog, pal, canvas, dpr, clock) {
+    gl.uniform3f(prog.u.uFieldBase, pal.base[0], pal.base[1], pal.base[2]);
+    gl.uniform3f(prog.u.uColA, pal.a[0], pal.a[1], pal.a[2]);
+    gl.uniform3f(prog.u.uColB, pal.b[0], pal.b[1], pal.b[2]);
+    gl.uniform3f(prog.u.uColC, pal.c[0], pal.c[1], pal.c[2]);
+    gl.uniform1f(prog.u.uFieldGain, pal.gain);
+    gl.uniform1f(prog.u.uLatticeGain, pal.lattice);
+    gl.uniform2f(prog.u.uRes, canvas.width, canvas.height);
+    gl.uniform1f(prog.u.uScroll, scrollY);
+    gl.uniform1f(prog.u.uDpr, dpr);
+    gl.uniform1f(prog.u.uTime, clock);
+  }
 
   /* ---------- one GL kit per canvas ---------- */
   function glKit(canvas) {
@@ -585,7 +621,7 @@ window.ValeTrail = null;
       DETAIL: 0.35,                // ...and mixing the raw gradient back in gives it texture
       NORMAL_EPS: 0.028,           // also the refraction strength
       REFRACT: 1.35,
-      EMISSION: 1.15,
+      EMISSION: 1.85,
     };
     let progs = null, height = null, normalRT = null, deltaRT = null;
 
@@ -668,11 +704,11 @@ window.ValeTrail = null;
               float spec = pow(max(dot(n, L), 0.0), 90.0);
               float fres = pow(1.0 - clamp(n.y, 0.0, 1.0), 1.4) * body;
 
-              vec3 tint = vec3(0.74, 0.88, 1.0);
+              vec3 tint = vec3(0.80, 0.86, 1.0);
               vec3 water = crest * uEmit * tint;             // the wet rim
-              water += spec * 0.55 * vec3(0.96, 0.99, 1.0);  // sheen off the surface
-              water += fres * 0.70 * tint;                   // grazing-angle edge
-              water += body * 0.05 * tint;                   // faint volume, so it has weight
+              water += spec * 0.95 * vec3(0.97, 0.99, 1.0);  // sheen off the surface
+              water += fres * 1.15 * tint;                   // grazing-angle edge
+              water += body * 0.11 * tint;                   // volume, so it has weight
 
               gl_FragColor = vec4(base + water, 1.0);
             }`),
@@ -717,10 +753,7 @@ window.ValeTrail = null;
         gl.uniform1i(p.u.uDelta, deltaRT.attach(1));
         gl.uniform1f(p.u.uRefract, CFG.REFRACT);
         gl.uniform1f(p.u.uEmit, CFG.EMISSION);
-        gl.uniform2f(p.u.uRes, canvas.width, canvas.height);
-        gl.uniform1f(p.u.uScroll, scrollY);
-        gl.uniform1f(p.u.uDpr, dpr);
-        gl.uniform1f(p.u.uTime, clock);
+        setBackdrop(gl, p, PALETTES.water, canvas, dpr, clock);
         blit(null);
       },
     });
@@ -791,10 +824,7 @@ window.ValeTrail = null;
         display.bind();
         gl.uniform1i(display.u.uTexture, rt.density.read.attach(0));
         gl.uniform1f(display.u.uExposure, CFG.EXPOSURE);
-        gl.uniform2f(display.u.uRes, canvas.width, canvas.height);
-        gl.uniform1f(display.u.uScroll, scrollY);
-        gl.uniform1f(display.u.uDpr, dpr);
-        gl.uniform1f(display.u.uTime, clock);
+        setBackdrop(gl, display, PALETTES.ink, canvas, dpr, clock);
         blit(null);
       },
     });
