@@ -1,14 +1,14 @@
 // Shared Supabase client for the static experience pages.
 //
 // These pages are served straight out of /public, so Vite never processes them
-// and there is no import.meta.env available here. Paste the two values from
-// your Supabase dashboard (Project Settings -> API) below.
+// and there is no import.meta.env available here — the values from the Supabase
+// dashboard (Project Settings -> API) live inline below.
 //
 // SUPABASE_ANON_KEY is a PUBLIC key — it ships inside every browser client and
 // is safe to commit. Never put the service_role key in this file.
 
-export const SUPABASE_URL = '';
-export const SUPABASE_ANON_KEY = '';
+export const SUPABASE_URL = 'https://rxvehiosolktuunswiit.supabase.co';
+export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ4dmVoaW9zb2xrdHV1bnN3aWl0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5OTY2MzUsImV4cCI6MjEwMDU3MjYzNX0.uaduN-rzW4ehEB8OqepyBdBzZTyHuemFm08l5ZJfkKs';
 
 // Until both values are filled in, the pages show setup instructions instead
 // of a button that cannot work.
