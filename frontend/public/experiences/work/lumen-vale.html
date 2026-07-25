@@ -17,11 +17,27 @@
     font-weight:300; line-height:1.7; -webkit-font-smoothing:antialiased; overflow-x:hidden; }
   a { color:var(--ivory); text-decoration:none; }
 
-  /* The water. One canvas over the whole page: it paints its own faint
-     lattice, refracts it through the fluid's normal map, and screens the
-     caustic highlights over the type underneath. Black stays black. */
-  #water { position:fixed; inset:0; width:100%; height:100%; z-index:40;
+  /* Both modes paint the same drifting colour field, then their own trail on
+     top, and screen the result over the page. Screen only ever adds light, so
+     the type underneath stays readable and true black stays black. */
+  #water, #ink { position:fixed; inset:0; width:100%; height:100%; z-index:40;
     pointer-events:none; mix-blend-mode:screen; }
+  #ink { display:none; }
+
+  /* Mode toggle */
+  .modes { position:fixed; top:1.15rem; left:50%; transform:translateX(-50%); z-index:60;
+    display:flex; gap:0.3rem; padding:0.3rem; border-radius:999px;
+    background:rgba(18,16,26,0.5); border:1px solid rgba(180,170,255,0.2);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    box-shadow:0 6px 30px rgba(0,0,0,0.5); }
+  .mode-btn { appearance:none; border:0; cursor:pointer; padding:0.5rem 1.1rem; border-radius:999px;
+    background:transparent; color:rgba(245,245,240,0.6); font-family:'Inter',sans-serif;
+    font-weight:500; font-size:0.66rem; letter-spacing:0.2em; text-transform:uppercase;
+    transition:color .35s ease, background .35s ease; }
+  .mode-btn:hover { color:rgba(245,245,240,0.92); }
+  .mode-btn.is-active { color:#15121c; background:linear-gradient(135deg,#dcd2ff,#9fe8e0);
+    box-shadow:0 2px 18px rgba(160,190,255,0.3); }
+  @media (max-width:620px) { .modes { top:auto; bottom:1.2rem; } .mode-btn { padding:0.45rem 0.8rem; font-size:0.58rem; } }
 
   nav { position:fixed; top:0; left:0; right:0; z-index:50; display:flex; align-items:center;
     justify-content:space-between; padding:1.4rem 2.2rem; mix-blend-mode:difference; }
@@ -89,6 +105,12 @@
 </head>
 <body>
   <canvas id="water"></canvas>
+  <canvas id="ink"></canvas>
+
+  <div class="modes" role="tablist" aria-label="Trail mode">
+    <button class="mode-btn is-active" data-mode="water" role="tab" aria-selected="true">Moonlit Water</button>
+    <button class="mode-btn" data-mode="ink" role="tab" aria-selected="false">Luminous Ink</button>
+  </div>
 
   <nav>
     <a class="brand" href="../scroll-experience-v3.dc.html">W.1</a>
@@ -145,73 +167,177 @@
 
 <script>
 /* ============================================================
-   THE WATER
-   A stable-fluids sim (advect → curl/vorticity → project) whose
-   *density* field is read as a height map. Its gradient becomes a
-   surface normal; the normal offsets the UV used to sample the
-   backdrop — so what you see is refraction, not dye. A second
-   derivative of the normal gives the thin bright rim where the
-   surface bends hardest, which is what reads as wet.
+   THE TRAIL — two modes over one drifting colour field
 
-   Splats are capsules laid between the previous and current pointer
-   position, so a fast flick leaves one unbroken ribbon instead of a
-   string of dots. Density decays 3% a frame — the trail is gone in
-   about four tenths of a second.
+   Both modes share a backdrop: a slow aurora of violet, teal and gold
+   noise with a crisp dot lattice laid over it. It is drawn inside the
+   shader rather than in CSS for one reason — the water mode has to be
+   able to bend it. Refraction needs something to refract.
+
+   MOONLIT WATER  A stable-fluids sim whose *density* field is read as a
+   height map. Blurred, its gradient becomes a surface normal, and that
+   normal offsets the UV used to sample the backdrop — so what you see is
+   light bending, not dye. The unblurred gradient is mixed back in at low
+   weight for surface texture, and a second derivative of the normal gives
+   the thin bright rim that reads as wet.
+
+   LUMINOUS INK   The same simulation with the dye rendered directly, in a
+   gold → violet → moon-blue → mint palette that walks with time.
+
+   Splats in both are capsules laid between the previous and current
+   pointer position, so a fast flick leaves one unbroken ribbon instead of
+   a string of dots.
    ============================================================ */
-window.ValeWater = null;
+window.ValeTrail = null;
 (() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const canvas = document.getElementById('water');
-  const gl = canvas.getContext('webgl2', { alpha: false, depth: false, stencil: false, antialias: false });
-  if (!gl || !gl.getExtension('EXT_color_buffer_float')) { canvas.style.display = 'none'; return; }
-
-  const CFG = {
-    TARGET_PIXELS: matchMedia('(pointer: coarse)').matches ? 1 << 16 : 1 << 18,
+  const COARSE = matchMedia('(pointer: coarse)').matches;
+  const SIM = {
+    TARGET_PIXELS: COARSE ? 1 << 16 : 1 << 18,
     DYE_SCALE: 2,
-    DENSITY_DISSIPATION: 0.955,  // per frame at 60fps — the trail is gone in ~0.8s
-    VELOCITY_DISSIPATION: 0.985,
     PRESSURE_DECAY: 0.99,
     PRESSURE_ITERATIONS: 6,
-    CURL: 2.5,                   // enough swirl to look alive, not enough to boil
     SPLAT_RADIUS: 0.0016,
-    SPLAT_FORCE: 7000,
-    SMOOTH_PASSES: 2,            // blurring the height is what makes it glass, not smoke
-    NORMAL_EPS: 0.02,            // also the refraction strength
-    REFRACT: 0.9,
-    EMISSION: 0.95,
   };
 
-  /* ---------- GL scaffolding ---------- */
-  const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const VERT = compile(gl.VERTEX_SHADER, `
-    precision highp float;
-    attribute vec2 aPosition;
-    varying vec2 vUv, vL, vR, vT, vB;
-    uniform vec2 texelSize;
-    void main () {
-      vUv = aPosition * 0.5 + 0.5;
-      vL = vUv - vec2(texelSize.x, 0.0);
-      vR = vUv + vec2(texelSize.x, 0.0);
-      vT = vUv + vec2(0.0, texelSize.y);
-      vB = vUv - vec2(0.0, texelSize.y);
-      gl_Position = vec4(aPosition, 0.0, 1.0);
-    }`);
-  function program(fragSrc) {
-    const p = gl.createProgram();
-    gl.attachShader(p, VERT);
-    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fragSrc));
-    gl.bindAttribLocation(p, 0, 'aPosition');
-    gl.linkProgram(p);
-    const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-    for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
-    return { u, bind() { gl.useProgram(p); } };
-  }
-  const HEAD = 'precision highp float; varying vec2 vUv, vL, vR, vT, vB;';
+  /* ---------- the shared backdrop ----------
+     Sampled once per pixel by both display shaders. Kept dark on purpose:
+     the canvas screens over the page, so anything bright here would wash
+     out the type underneath. */
+  const BACKDROP = `
+    uniform vec2 uRes; uniform float uScroll, uDpr, uTime;
 
-  /* Capsule splat: distance to the segment prev→point, not to a point.
-     One unbroken ribbon however fast the cursor moves. */
-  const splatProg = program(HEAD + `
+    float hash (vec2 p) {
+      p = fract(p * vec2(233.34, 851.73));
+      p += dot(p, p + 23.45);
+      return fract(p.x * p.y);
+    }
+    float vnoise (vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+                 mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+    }
+    float fbm (vec2 p) {
+      float s = 0.0, a = 0.5;
+      for (int i = 0; i < 3; i++) { s += a * vnoise(p); p *= 2.03; a *= 0.5; }
+      return s;
+    }
+
+    // Page coordinates in "screens", so the field scrolls with the document.
+    vec2 fieldUv (vec2 uv) {
+      return vec2(uv.x * (uRes.x / uRes.y), (1.0 - uv.y) + uScroll * uDpr / uRes.y);
+    }
+
+    vec3 aurora (vec2 uv) {
+      vec2 q = fieldUv(uv);
+      float a = fbm(q * vec2(1.5, 2.1) + vec2(uTime * 0.030, -uTime * 0.019));
+      float b = fbm(q * vec2(2.1, 1.3) + vec2(-uTime * 0.024, uTime * 0.031) + 5.7);
+      vec3 c = vec3(0.0);
+      c += vec3(0.40, 0.16, 0.88) * pow(a, 2.3) * 0.42;        // violet
+      c += vec3(0.08, 0.62, 0.70) * pow(b, 2.5) * 0.36;        // teal
+      c += vec3(0.98, 0.74, 0.34) * pow(a * b, 3.2) * 0.55;    // gold where they cross
+      return c;
+    }
+
+    // The crisp part: a dot lattice on a hairline grid. This is what makes
+    // the refraction legible — smooth colour alone barely shows the bend.
+    float lattice (vec2 uv) {
+      vec2 p = vec2(uv.x, 1.0 - uv.y) * uRes + vec2(0.0, uScroll * uDpr);
+      float g = 0.0;
+      float cell = 46.0 * uDpr;
+      vec2 f = abs(fract(p / cell) - 0.5) * cell;
+      g += (1.0 - smoothstep(0.0, 1.2 * uDpr, length(f))) * 0.13;
+      float rule = 184.0 * uDpr;
+      vec2 fl = abs(fract(p / rule) - 0.5) * rule;
+      g += (1.0 - smoothstep(0.0, 1.0 * uDpr, fl.y)) * 0.035;
+      g += (1.0 - smoothstep(0.0, 1.0 * uDpr, fl.x)) * 0.035;
+      return g;
+    }`;
+
+  /* ---------- one GL kit per canvas ---------- */
+  function glKit(canvas) {
+    const gl = canvas.getContext('webgl2', { alpha: false, depth: false, stencil: false, antialias: false });
+    if (!gl || !gl.getExtension('EXT_color_buffer_float')) return null;
+
+    const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const VERT = compile(gl.VERTEX_SHADER, `
+      precision highp float;
+      attribute vec2 aPosition;
+      varying vec2 vUv, vL, vR, vT, vB;
+      uniform vec2 texelSize;
+      void main () {
+        vUv = aPosition * 0.5 + 0.5;
+        vL = vUv - vec2(texelSize.x, 0.0);
+        vR = vUv + vec2(texelSize.x, 0.0);
+        vT = vUv + vec2(0.0, texelSize.y);
+        vB = vUv - vec2(0.0, texelSize.y);
+        gl_Position = vec4(aPosition, 0.0, 1.0);
+      }`);
+    function program(fragSrc) {
+      const p = gl.createProgram();
+      gl.attachShader(p, VERT);
+      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fragSrc));
+      gl.bindAttribLocation(p, 0, 'aPosition');
+      gl.linkProgram(p);
+      const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
+      return { u, bind() { gl.useProgram(p); } };
+    }
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, -1,1, 1,1, 1,-1]), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0,1,2, 0,2,3]), gl.STATIC_DRAW);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    function blit(target) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fbo : null);
+      gl.viewport(0, 0, target ? target.width : gl.drawingBufferWidth, target ? target.height : gl.drawingBufferHeight);
+      gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
+    }
+
+    let allocated = [];
+    function createFBO(w, h, internalFormat, format) {
+      const texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, w, h, 0, format, gl.HALF_FLOAT, null);
+      const fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      allocated.push({ texture, fbo });
+      return { texture, fbo, width: w, height: h, texelX: 1 / w, texelY: 1 / h,
+        attach(id) { gl.activeTexture(gl.TEXTURE0 + id); gl.bindTexture(gl.TEXTURE_2D, texture); return id; } };
+    }
+    function createDoubleFBO(w, h, internalFormat, format) {
+      let a = createFBO(w, h, internalFormat, format), b = createFBO(w, h, internalFormat, format);
+      return { get read() { return a; }, get write() { return b; },
+        swap() { const t = a; a = b; b = t; }, texelX: a.texelX, texelY: a.texelY };
+    }
+    // Resizing rebuilds every target, so hand the old ones back first.
+    function releaseAll() {
+      for (const a of allocated) { gl.deleteTexture(a.texture); gl.deleteFramebuffer(a.fbo); }
+      allocated = [];
+    }
+    // Sim grid that keeps roughly TARGET_PIXELS cells at the current aspect.
+    function simSize() {
+      const aspect = canvas.width / canvas.height;
+      const h = Math.max(32, Math.round(Math.sqrt(SIM.TARGET_PIXELS / aspect)));
+      return { w: Math.max(32, Math.round(h * aspect)), h };
+    }
+    return { gl, program, blit, createFBO, createDoubleFBO, releaseAll, simSize };
+  }
+
+  /* Shared GLSL. The capsule splat is the reason a fast flick reads as one
+     ribbon: it measures distance to the segment prev→point, not to a point. */
+  const HEAD = 'precision highp float; varying vec2 vUv, vL, vR, vT, vB;';
+  const SPLAT_FRAG = HEAD + `
     uniform sampler2D uTarget; uniform float aspectRatio, radius;
     uniform vec3 color; uniform vec2 point, prevPoint;
     void main () {
@@ -225,30 +351,29 @@ window.ValeWater = null;
       if (len < 1e-5) { q = uv - a; }
       else { float t = clamp(dot(ab / len, uv - a), 0.0, len); q = uv - (a + ab / len * t); }
       gl_FragColor = vec4(base + exp(-dot(q, q) / radius) * color, 1.0);
-    }`);
-
-  const advectProg = program(HEAD + `
+    }`;
+  const ADVECT_FRAG = HEAD + `
     uniform sampler2D uVelocity, uSource; uniform vec2 texelSize, srcTexelSize;
     uniform float dt, dissipation;
     void main () {
       vec2 coord = vUv - dt * texture2D(uVelocity, vUv).xy * srcTexelSize;
       gl_FragColor = vec4(dissipation * texture2D(uSource, coord).xyz, 1.0);
-    }`);
-  const divergenceProg = program(HEAD + `
+    }`;
+  const DIVERGENCE_FRAG = HEAD + `
     uniform sampler2D uVelocity;
     void main () {
       float L = texture2D(uVelocity, vL).x, R = texture2D(uVelocity, vR).x;
       float T = texture2D(uVelocity, vT).y, B = texture2D(uVelocity, vB).y;
       gl_FragColor = vec4(0.5 * (R - L + T - B), 0.0, 0.0, 1.0);
-    }`);
-  const curlProg = program(HEAD + `
+    }`;
+  const CURL_FRAG = HEAD + `
     uniform sampler2D uVelocity;
     void main () {
       float L = texture2D(uVelocity, vL).y, R = texture2D(uVelocity, vR).y;
       float T = texture2D(uVelocity, vT).x, B = texture2D(uVelocity, vB).x;
       gl_FragColor = vec4(0.5 * (R - L - T + B), 0.0, 0.0, 1.0);
-    }`);
-  const vorticityProg = program(HEAD + `
+    }`;
+  const VORTICITY_FRAG = HEAD + `
     uniform sampler2D uVelocity, uCurl; uniform float curl, dt;
     void main () {
       float L = texture2D(uCurl, vL).x, R = texture2D(uCurl, vR).x;
@@ -258,317 +383,459 @@ window.ValeWater = null;
       force /= length(force) + 0.0001;
       force *= curl * C; force.y *= -1.0;
       gl_FragColor = vec4(texture2D(uVelocity, vUv).xy + force * dt, 0.0, 1.0);
-    }`);
-  const clearProg = program(HEAD + `
+    }`;
+  const CLEAR_FRAG = HEAD + `
     uniform sampler2D uTexture; uniform float value;
-    void main () { gl_FragColor = vec4(value * texture2D(uTexture, vUv).xyz, 1.0); }`);
-  const pressureProg = program(HEAD + `
+    void main () { gl_FragColor = vec4(value * texture2D(uTexture, vUv).xyz, 1.0); }`;
+  const PRESSURE_FRAG = HEAD + `
     uniform sampler2D uPressure, uDivergence;
     void main () {
       float L = texture2D(uPressure, vL).x, R = texture2D(uPressure, vR).x;
       float T = texture2D(uPressure, vT).x, B = texture2D(uPressure, vB).x;
       gl_FragColor = vec4((L + R + B + T - texture2D(uDivergence, vUv).x) * 0.25, 0.0, 0.0, 1.0);
-    }`);
-  const gradientProg = program(HEAD + `
+    }`;
+  const GRADIENT_FRAG = HEAD + `
     uniform sampler2D uPressure, uVelocity;
     void main () {
       float L = texture2D(uPressure, vL).x, R = texture2D(uPressure, vR).x;
       float T = texture2D(uPressure, vT).x, B = texture2D(uPressure, vB).x;
       gl_FragColor = vec4(texture2D(uVelocity, vUv).xy - vec2(R - L, T - B), 0.0, 1.0);
-    }`);
+    }`;
 
-  // Momentum magnitude is the height of the surface.
-  const heightProg = program(HEAD + `
-    uniform sampler2D uDensity;
-    void main () { gl_FragColor = vec4(length(texture2D(uDensity, vUv).xy), 0.0, 0.0, 1.0); }`);
-  /* Separable tent blur. Raw momentum is turbulent; left alone its gradient
-     makes the trail read as smoke. A few passes of this and it reads as glass. */
-  const blurProg = program(HEAD + `
-    uniform sampler2D uTexture; uniform vec2 dir;
-    void main () {
-      float s = texture2D(uTexture, vUv).x * 0.375;
-      s += (texture2D(uTexture, vUv + dir).x + texture2D(uTexture, vUv - dir).x) * 0.25;
-      s += (texture2D(uTexture, vUv + dir * 2.0).x + texture2D(uTexture, vUv - dir * 2.0).x) * 0.0625;
-      gl_FragColor = vec4(s, 0.0, 0.0, 1.0);
-    }`);
+  /* Everything the two modes share: the sim grid, the projection loop and
+     the pointer. A mode supplies its own dye handling and display pass. */
+  function createSim(canvas, opts) {
+    const kit = glKit(canvas);
+    if (!kit) return null;
+    const { gl, program, blit, createFBO, createDoubleFBO, releaseAll, simSize } = kit;
 
-  /* Height → surface normal. Flat water is (0,1,0), so a still page
-     refracts by exactly nothing. Alpha carries how deep the water is. */
-  const normalProg = program(HEAD + `
-    uniform sampler2D uHeight; uniform float eps;
-    void main () {
-      float C = texture2D(uHeight, vUv).x;
-      float R = texture2D(uHeight, vR).x;
-      float B = texture2D(uHeight, vB).x;
-      vec2 dN = vec2(R - C, B - C);
-      vec3 n = normalize(vec3(dN.x * eps, 1.0 - eps * eps, dN.y * eps));
-      // Cubed so the wide, thin halo of momentum around the stroke stays
-      // invisible and only the body of the water reads.
-      float b = 1.0 - exp(-C * 0.05);
-      gl_FragColor = vec4(n, b * b * b);
-    }`);
-  /* Where the normal itself changes fastest — the crest of the ripple.
-     This is the bright wet edge. */
-  const deltaProg = program(HEAD + `
-    uniform sampler2D uNormal;
-    void main () {
-      vec3 C = texture2D(uNormal, vUv).xyz;
-      vec3 R = texture2D(uNormal, vR).xyz;
-      vec3 B = texture2D(uNormal, vB).xyz;
-      gl_FragColor = vec4(abs(R - C) + abs(B - C), 1.0);
-    }`);
+    const splatProg = program(SPLAT_FRAG);
+    const advectProg = program(ADVECT_FRAG);
+    const divergenceProg = program(DIVERGENCE_FRAG);
+    const curlProg = program(CURL_FRAG);
+    const vorticityProg = program(VORTICITY_FRAG);
+    const clearProg = program(CLEAR_FRAG);
+    const pressureProg = program(PRESSURE_FRAG);
+    const gradientProg = program(GRADIENT_FRAG);
 
-  const displayProg = program(HEAD + `
-    uniform sampler2D uNormal, uDelta;
-    uniform vec2 uRes; uniform float uScroll, uDpr, uRefract, uEmit;
-
-    /* The backdrop the water refracts: a quiet lattice of dots on a
-       hairline grid, scrolling with the page. Nothing to see on its own —
-       everything to see once it bends. */
-    float plate (vec2 uv) {
-      vec2 p = vec2(uv.x, 1.0 - uv.y) * uRes + vec2(0.0, uScroll * uDpr);
-      float g = 0.0;
-      float cell = 46.0 * uDpr;
-      vec2 f = abs(fract(p / cell) - 0.5) * cell;
-      g += (1.0 - smoothstep(0.0, 1.2 * uDpr, length(f))) * 0.115;         // dots
-      float line = 184.0 * uDpr;
-      vec2 fl = abs(fract(p / line) - 0.5) * line;
-      g += (1.0 - smoothstep(0.0, 1.0 * uDpr, fl.y)) * 0.032;              // rules
-      g += (1.0 - smoothstep(0.0, 1.0 * uDpr, fl.x)) * 0.032;
-      return g;
+    const rt = {};
+    let dpr = 1;
+    function resize() {
+      releaseAll();
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(innerWidth * dpr);
+      canvas.height = Math.floor(innerHeight * dpr);
+      const { w, h } = simSize();
+      const dw = w * SIM.DYE_SCALE, dh = h * SIM.DYE_SCALE;
+      rt.density = createDoubleFBO(dw, dh, gl.RGBA16F, gl.RGBA);
+      rt.velocity = createDoubleFBO(w, h, gl.RG16F, gl.RG);
+      rt.divergence = createFBO(w, h, gl.R16F, gl.RED);
+      rt.curl = createFBO(w, h, gl.R16F, gl.RED);
+      rt.pressure = createDoubleFBO(w, h, gl.R16F, gl.RED);
+      opts.onResize(kit, rt, dw, dh);
     }
 
-    void main () {
-      vec4 N = texture2D(uNormal, vUv);
-      vec3 n = N.xyz;
-      float body = N.w;
-      vec2 off = n.xz * uRefract;
+    function splat(x0, y0, x1, y1, dx, dy, color) {
+      splatProg.bind();
+      gl.uniform1f(splatProg.u.aspectRatio, canvas.width / canvas.height);
+      gl.uniform2f(splatProg.u.prevPoint, x0, y0);
+      gl.uniform2f(splatProg.u.point, x1, y1);
+      gl.uniform1f(splatProg.u.radius, SIM.SPLAT_RADIUS);
+      gl.uniform3f(splatProg.u.color, dx, dy, 0.0);
+      gl.uniform1i(splatProg.u.uTarget, rt.velocity.read.attach(0));
+      blit(rt.velocity.write); rt.velocity.swap();
+      gl.uniform3f(splatProg.u.color, color[0], color[1], color[2]);
+      gl.uniform1i(splatProg.u.uTarget, rt.density.read.attach(0));
+      blit(rt.density.write); rt.density.swap();
+    }
 
-      // A touch of dispersion — the edge of real water never splits white.
-      vec3 base = vec3(plate(vUv + off * 1.10), plate(vUv + off), plate(vUv + off * 0.90));
+    function step(dt, decayD, decayV) {
+      gl.disable(gl.BLEND);
+      const tx = rt.velocity.texelX, ty = rt.velocity.texelY;
 
-      float crest = dot(texture2D(uDelta, vUv).xyz, vec3(0.3333));
+      curlProg.bind();
+      gl.uniform2f(curlProg.u.texelSize, tx, ty);
+      gl.uniform1i(curlProg.u.uVelocity, rt.velocity.read.attach(0));
+      blit(rt.curl);
 
-      vec3 L = normalize(vec3(-0.42, 1.0, -0.58));
-      float spec = pow(max(dot(n, L), 0.0), 90.0);
-      float fres = pow(1.0 - clamp(n.y, 0.0, 1.0), 1.4) * body;
+      vorticityProg.bind();
+      gl.uniform2f(vorticityProg.u.texelSize, tx, ty);
+      gl.uniform1i(vorticityProg.u.uVelocity, rt.velocity.read.attach(0));
+      gl.uniform1i(vorticityProg.u.uCurl, rt.curl.attach(1));
+      gl.uniform1f(vorticityProg.u.curl, opts.curl);
+      gl.uniform1f(vorticityProg.u.dt, dt);
+      blit(rt.velocity.write); rt.velocity.swap();
 
-      vec3 tint = vec3(0.74, 0.88, 1.0);
-      vec3 water = crest * uEmit * tint;             // the wet rim
-      water += spec * 0.55 * vec3(0.96, 0.99, 1.0);  // sheen off the surface
-      water += fres * 0.70 * tint;                   // grazing-angle edge
-      water += body * 0.05 * tint;                   // faint volume, so it has weight
+      divergenceProg.bind();
+      gl.uniform2f(divergenceProg.u.texelSize, tx, ty);
+      gl.uniform1i(divergenceProg.u.uVelocity, rt.velocity.read.attach(0));
+      blit(rt.divergence);
 
-      gl_FragColor = vec4(base + water, 1.0);
-    }`);
+      clearProg.bind();
+      gl.uniform1i(clearProg.u.uTexture, rt.pressure.read.attach(0));
+      gl.uniform1f(clearProg.u.value, SIM.PRESSURE_DECAY);
+      blit(rt.pressure.write); rt.pressure.swap();
 
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, -1,1, 1,1, 1,-1]), gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0,1,2, 0,2,3]), gl.STATIC_DRAW);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  gl.enableVertexAttribArray(0);
-  function blit(target) {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fbo : null);
-    gl.viewport(0, 0, target ? target.width : gl.drawingBufferWidth, target ? target.height : gl.drawingBufferHeight);
-    gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
+      pressureProg.bind();
+      gl.uniform2f(pressureProg.u.texelSize, tx, ty);
+      gl.uniform1i(pressureProg.u.uDivergence, rt.divergence.attach(0));
+      for (let i = 0; i < SIM.PRESSURE_ITERATIONS; i++) {
+        gl.uniform1i(pressureProg.u.uPressure, rt.pressure.read.attach(1));
+        blit(rt.pressure.write); rt.pressure.swap();
+      }
+
+      gradientProg.bind();
+      gl.uniform2f(gradientProg.u.texelSize, tx, ty);
+      gl.uniform1i(gradientProg.u.uPressure, rt.pressure.read.attach(0));
+      gl.uniform1i(gradientProg.u.uVelocity, rt.velocity.read.attach(1));
+      blit(rt.velocity.write); rt.velocity.swap();
+
+      advectProg.bind();
+      gl.uniform2f(advectProg.u.texelSize, tx, ty);
+      gl.uniform1f(advectProg.u.dt, dt);
+      gl.uniform2f(advectProg.u.srcTexelSize, tx, ty);
+      gl.uniform1i(advectProg.u.uVelocity, rt.velocity.read.attach(0));
+      gl.uniform1i(advectProg.u.uSource, rt.velocity.read.attach(0));
+      gl.uniform1f(advectProg.u.dissipation, decayV);
+      blit(rt.velocity.write); rt.velocity.swap();
+
+      gl.uniform2f(advectProg.u.srcTexelSize, rt.density.texelX, rt.density.texelY);
+      gl.uniform1i(advectProg.u.uVelocity, rt.velocity.read.attach(0));
+      gl.uniform1i(advectProg.u.uSource, rt.density.read.attach(1));
+      gl.uniform1f(advectProg.u.dissipation, decayD);
+      blit(rt.density.write); rt.density.swap();
+
+      opts.postStep(kit, rt, dt);
+    }
+
+    const ptr = { x: 0, y: 0, px: 0, py: 0, has: false, moved: false };
+    function onMove(cx, cy) {
+      const x = cx / innerWidth, y = 1 - cy / innerHeight;
+      if (!ptr.has) { ptr.has = true; ptr.x = ptr.px = x; ptr.y = ptr.py = y; return; }
+      ptr.x = x; ptr.y = y; ptr.moved = true;
+    }
+    const onMouse = e => onMove(e.clientX, e.clientY);
+    const onTouch = e => onMove(e.touches[0].clientX, e.touches[0].clientY);
+    const onLeave = () => { ptr.has = false; };
+
+    let running = false, rafId = null, last = 0, clock = 0;
+    function frame(now) {
+      if (!running) return;
+      const dt = Math.min(Math.max((now - last) / 1000, 1 / 240), 1 / 30);
+      last = now; clock += dt;
+
+      if (ptr.moved) {
+        ptr.moved = false;
+        const dx = ptr.x - ptr.px, dy = ptr.y - ptr.py;
+        // A jump this large is a tab-in or a teleport, not a stroke — don't
+        // paint a bar across the screen for it.
+        if (Math.hypot(dx, dy) < 0.35) {
+          splat(ptr.px, ptr.py, ptr.x, ptr.y,
+            dx * opts.splatForce, dy * opts.splatForce, opts.dyeColor(clock, dx, dy));
+        }
+        ptr.px = ptr.x; ptr.py = ptr.y;
+      }
+
+      // Frame-rate independent version of "lose N% each frame at 60fps".
+      step(dt, Math.pow(opts.densityDissipation, dt * 60), Math.pow(opts.velocityDissipation, dt * 60));
+      opts.display(kit, rt, dpr, clock);
+      rafId = requestAnimationFrame(frame);
+    }
+
+    return {
+      name: opts.name, canvas,
+      push(x0, y0, x1, y1, force) {
+        const dx = (x1 - x0) * force, dy = (y1 - y0) * force;
+        splat(x0, y0, x1, y1, dx, dy, opts.dyeColor(clock, x1 - x0, y1 - y0));
+      },
+      start() {
+        if (running) return;
+        running = true;
+        resize();
+        opts.onStart && opts.onStart(splat);
+        addEventListener('resize', resize);
+        addEventListener('mousemove', onMouse);
+        addEventListener('touchmove', onTouch, { passive: true });
+        addEventListener('mouseout', onLeave);
+        last = performance.now();
+        rafId = requestAnimationFrame(frame);
+      },
+      stop() {
+        running = false;
+        removeEventListener('resize', resize);
+        removeEventListener('mousemove', onMouse);
+        removeEventListener('touchmove', onTouch);
+        removeEventListener('mouseout', onLeave);
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+      },
+    };
   }
 
-  let allocated = [];
-  function createFBO(w, h, internalFormat, format) {
-    const texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, w, h, 0, format, gl.HALF_FLOAT, null);
-    const fbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-    gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    allocated.push({ texture, fbo });
-    return { texture, fbo, width: w, height: h, texelX: 1 / w, texelY: 1 / h,
-      attach(id) { gl.activeTexture(gl.TEXTURE0 + id); gl.bindTexture(gl.TEXTURE_2D, texture); return id; } };
-  }
-  function createDoubleFBO(w, h, internalFormat, format) {
-    let a = createFBO(w, h, internalFormat, format), b = createFBO(w, h, internalFormat, format);
-    return { get read() { return a; }, get write() { return b; },
-      swap() { const t = a; a = b; b = t; }, texelX: a.texelX, texelY: a.texelY };
+  /* ============================================================
+     MODE 1 — Moonlit Water
+     ============================================================ */
+  function createWaterMode(canvas) {
+    const CFG = {
+      DENSITY_DISSIPATION: 0.955,  // per frame at 60fps — gone in under a second
+      VELOCITY_DISSIPATION: 0.985,
+      CURL: 2.5,                   // enough swirl to look alive, not enough to boil
+      SPLAT_FORCE: 7000,
+      SMOOTH_PASSES: 2,            // blurring the height is what makes it glass, not smoke
+      DETAIL: 0.35,                // ...and mixing the raw gradient back in gives it texture
+      NORMAL_EPS: 0.028,           // also the refraction strength
+      REFRACT: 1.35,
+      EMISSION: 1.15,
+    };
+    let progs = null, height = null, normalRT = null, deltaRT = null;
+
+    return createSim(canvas, {
+      name: 'water',
+      curl: CFG.CURL,
+      splatForce: CFG.SPLAT_FORCE,
+      densityDissipation: CFG.DENSITY_DISSIPATION,
+      velocityDissipation: CFG.VELOCITY_DISSIPATION,
+      // Water carries momentum, not colour — the height map is |density.xy|.
+      dyeColor: (t, dx, dy) => [dx * CFG.SPLAT_FORCE, dy * CFG.SPLAT_FORCE, 1.0],
+
+      onResize(kit, rt, dw, dh) {
+        const { gl, program, createFBO, createDoubleFBO } = kit;
+        height = createDoubleFBO(dw, dh, gl.R16F, gl.RED);
+        normalRT = createFBO(dw, dh, gl.RGBA16F, gl.RGBA);
+        deltaRT = createFBO(dw, dh, gl.RGBA16F, gl.RGBA);
+        if (progs) return;
+        progs = {
+          height: program(HEAD + `
+            uniform sampler2D uDensity;
+            void main () { gl_FragColor = vec4(length(texture2D(uDensity, vUv).xy), 0.0, 0.0, 1.0); }`),
+          /* Separable tent blur. Raw momentum is turbulent; left alone its
+             gradient makes the trail read as smoke rather than glass. */
+          blur: program(HEAD + `
+            uniform sampler2D uTexture; uniform vec2 dir;
+            void main () {
+              float s = texture2D(uTexture, vUv).x * 0.375;
+              s += (texture2D(uTexture, vUv + dir).x + texture2D(uTexture, vUv - dir).x) * 0.25;
+              s += (texture2D(uTexture, vUv + dir * 2.0).x + texture2D(uTexture, vUv - dir * 2.0).x) * 0.0625;
+              gl_FragColor = vec4(s, 0.0, 0.0, 1.0);
+            }`),
+          /* Height → surface normal. Flat water is (0,1,0), so a still page
+             refracts by exactly nothing. Alpha carries how deep the water is.
+             The blurred gradient gives the overall shape, the raw one the
+             fine surface detail. */
+          normal: program(HEAD + `
+            uniform sampler2D uHeight, uDensity; uniform float eps, detail;
+            void main () {
+              float C = texture2D(uHeight, vUv).x;
+              float R = texture2D(uHeight, vR).x;
+              float B = texture2D(uHeight, vB).x;
+              float rC = length(texture2D(uDensity, vUv).xy);
+              float rR = length(texture2D(uDensity, vR).xy);
+              float rB = length(texture2D(uDensity, vB).xy);
+              vec2 dN = vec2(R - C, B - C) + vec2(rR - rC, rB - rC) * detail;
+              vec3 n = normalize(vec3(dN.x * eps, 1.0 - eps * eps, dN.y * eps));
+              // Cubed so the wide, thin halo of momentum stays invisible and
+              // only the body of the water reads.
+              float b = 1.0 - exp(-C * 0.05);
+              gl_FragColor = vec4(n, b * b * b);
+            }`),
+          /* Where the normal itself changes fastest — the crest of the
+             ripple. This is the bright wet edge. */
+          delta: program(HEAD + `
+            uniform sampler2D uNormal;
+            void main () {
+              vec3 C = texture2D(uNormal, vUv).xyz;
+              vec3 R = texture2D(uNormal, vR).xyz;
+              vec3 B = texture2D(uNormal, vB).xyz;
+              gl_FragColor = vec4(abs(R - C) + abs(B - C), 1.0);
+            }`),
+          display: program(HEAD + BACKDROP + `
+            uniform sampler2D uNormal, uDelta;
+            uniform float uRefract, uEmit;
+            void main () {
+              vec4 N = texture2D(uNormal, vUv);
+              vec3 n = N.xyz;
+              float body = N.w;
+              vec2 off = n.xz * uRefract;
+
+              // The colour field is expensive, so bend it once; split only the
+              // crisp lattice into R/G/B — real water never splits white.
+              vec3 base = aurora(vUv + off);
+              base += vec3(lattice(vUv + off * 1.12), lattice(vUv + off), lattice(vUv + off * 0.88));
+
+              float crest = dot(texture2D(uDelta, vUv).xyz, vec3(0.3333));
+
+              vec3 L = normalize(vec3(-0.42, 1.0, -0.58));
+              float spec = pow(max(dot(n, L), 0.0), 90.0);
+              float fres = pow(1.0 - clamp(n.y, 0.0, 1.0), 1.4) * body;
+
+              vec3 tint = vec3(0.74, 0.88, 1.0);
+              vec3 water = crest * uEmit * tint;             // the wet rim
+              water += spec * 0.55 * vec3(0.96, 0.99, 1.0);  // sheen off the surface
+              water += fres * 0.70 * tint;                   // grazing-angle edge
+              water += body * 0.05 * tint;                   // faint volume, so it has weight
+
+              gl_FragColor = vec4(base + water, 1.0);
+            }`),
+        };
+      },
+
+      postStep(kit, rt) {
+        const { gl, blit } = kit;
+        progs.height.bind();
+        gl.uniform1i(progs.height.u.uDensity, rt.density.read.attach(0));
+        blit(height.write); height.swap();
+
+        progs.blur.bind();
+        for (let i = 0; i < CFG.SMOOTH_PASSES; i++) {
+          gl.uniform2f(progs.blur.u.dir, height.texelX, 0);
+          gl.uniform1i(progs.blur.u.uTexture, height.read.attach(0));
+          blit(height.write); height.swap();
+          gl.uniform2f(progs.blur.u.dir, 0, height.texelY);
+          gl.uniform1i(progs.blur.u.uTexture, height.read.attach(0));
+          blit(height.write); height.swap();
+        }
+
+        progs.normal.bind();
+        gl.uniform2f(progs.normal.u.texelSize, rt.density.texelX, rt.density.texelY);
+        gl.uniform1f(progs.normal.u.eps, CFG.NORMAL_EPS);
+        gl.uniform1f(progs.normal.u.detail, CFG.DETAIL);
+        gl.uniform1i(progs.normal.u.uHeight, height.read.attach(0));
+        gl.uniform1i(progs.normal.u.uDensity, rt.density.read.attach(1));
+        blit(normalRT);
+
+        progs.delta.bind();
+        gl.uniform2f(progs.delta.u.texelSize, rt.density.texelX, rt.density.texelY);
+        gl.uniform1i(progs.delta.u.uNormal, normalRT.attach(0));
+        blit(deltaRT);
+      },
+
+      display(kit, rt, dpr, clock) {
+        const { gl, blit } = kit;
+        const p = progs.display;
+        p.bind();
+        gl.uniform1i(p.u.uNormal, normalRT.attach(0));
+        gl.uniform1i(p.u.uDelta, deltaRT.attach(1));
+        gl.uniform1f(p.u.uRefract, CFG.REFRACT);
+        gl.uniform1f(p.u.uEmit, CFG.EMISSION);
+        gl.uniform2f(p.u.uRes, canvas.width, canvas.height);
+        gl.uniform1f(p.u.uScroll, scrollY);
+        gl.uniform1f(p.u.uDpr, dpr);
+        gl.uniform1f(p.u.uTime, clock);
+        blit(null);
+      },
+    });
   }
 
-  let density, velocity, divergence, curl, pressure, height, normalRT, deltaRT, dpr = 1;
-  function resize() {
-    // Resizing rebuilds every target, so hand the old ones back first.
-    for (const a of allocated) { gl.deleteTexture(a.texture); gl.deleteFramebuffer(a.fbo); }
-    allocated = [];
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(innerWidth * dpr);
-    canvas.height = Math.floor(innerHeight * dpr);
-    const aspect = canvas.width / canvas.height;
-    const h = Math.max(32, Math.round(Math.sqrt(CFG.TARGET_PIXELS / aspect)));
-    const w = Math.max(32, Math.round(h * aspect));
-    const dw = w * CFG.DYE_SCALE, dh = h * CFG.DYE_SCALE;
-    density   = createDoubleFBO(dw, dh, gl.RGBA16F, gl.RGBA);
-    velocity  = createDoubleFBO(w, h, gl.RG16F, gl.RG);
-    divergence = createFBO(w, h, gl.R16F, gl.RED);
-    curl       = createFBO(w, h, gl.R16F, gl.RED);
-    pressure  = createDoubleFBO(w, h, gl.R16F, gl.RED);
-    height    = createDoubleFBO(dw, dh, gl.R16F, gl.RED);
-    normalRT   = createFBO(dw, dh, gl.RGBA16F, gl.RGBA);
-    deltaRT    = createFBO(dw, dh, gl.RGBA16F, gl.RGBA);
-  }
-  resize();
-  addEventListener('resize', resize);
+  /* ============================================================
+     MODE 2 — Luminous Ink
+     ============================================================ */
+  function createInkMode(canvas) {
+    const CFG = {
+      DENSITY_DISSIPATION: 0.985,  // ink lingers far longer than water
+      VELOCITY_DISSIPATION: 0.992,
+      CURL: 14,                    // gentle swirls
+      SPLAT_FORCE: 5200,
+      EXPOSURE: 1.8,
+    };
+    // gold → violet → moon-blue → mist, walked over a few seconds
+    const PALETTE = [
+      [1.00, 0.72, 0.30],
+      [0.80, 0.40, 1.00],
+      [0.35, 0.55, 1.00],
+      [0.45, 0.95, 0.75],
+    ];
+    let display = null;
 
-  /* ---------- input ---------- */
-  function splatSegment(x0, y0, x1, y1, dx, dy) {
-    const aspect = canvas.width / canvas.height;
-    splatProg.bind();
-    gl.uniform1f(splatProg.u.aspectRatio, aspect);
-    gl.uniform2f(splatProg.u.prevPoint, x0, y0);
-    gl.uniform2f(splatProg.u.point, x1, y1);
-    gl.uniform1f(splatProg.u.radius, CFG.SPLAT_RADIUS);
-    gl.uniform3f(splatProg.u.color, dx, dy, 1.0);
-    gl.uniform1i(splatProg.u.uTarget, velocity.read.attach(0));
-    blit(velocity.write); velocity.swap();
-    gl.uniform1i(splatProg.u.uTarget, density.read.attach(0));
-    blit(density.write); density.swap();
+    return createSim(canvas, {
+      name: 'ink',
+      curl: CFG.CURL,
+      splatForce: CFG.SPLAT_FORCE,
+      densityDissipation: CFG.DENSITY_DISSIPATION,
+      velocityDissipation: CFG.VELOCITY_DISSIPATION,
+      dyeColor(t) {
+        const f = ((t / 2.5) % PALETTE.length + PALETTE.length) % PALETTE.length;
+        const i = Math.floor(f), u = f - i, s = u * u * (3 - 2 * u);
+        const a = PALETTE[i], b = PALETTE[(i + 1) % PALETTE.length];
+        return [(a[0] + (b[0] - a[0]) * s) * 0.18,
+                (a[1] + (b[1] - a[1]) * s) * 0.18,
+                (a[2] + (b[2] - a[2]) * s) * 0.18];
+      },
+
+      onResize(kit) {
+        if (display) return;
+        display = kit.program(HEAD + BACKDROP + `
+          uniform sampler2D uTexture; uniform float uExposure;
+          void main () {
+            vec3 c = texture2D(uTexture, vUv).rgb;
+            c = 1.0 - exp(-c * uExposure);            // filmic roll-off: bright, never blown
+            float lum = max(c.r, max(c.g, c.b));
+            c += vec3(pow(lum, 3.0) * 0.22);          // faint moonlit core
+            gl_FragColor = vec4(aurora(vUv) + lattice(vUv) + c, 1.0);
+          }`);
+      },
+
+      // Opening ripples, so the vale greets you before the cursor moves.
+      onStart(splat) {
+        for (let i = 0; i < 5; i++) {
+          const x = 0.25 + Math.random() * 0.5, y = 0.3 + Math.random() * 0.4;
+          const dx = (Math.random() - 0.5) * 900, dy = (Math.random() - 0.5) * 900;
+          const c = this.dyeColor(i * 7);
+          splat(x, y, x, y, dx, dy, [c[0] * 2.2, c[1] * 2.2, c[2] * 2.2]);
+        }
+      },
+
+      postStep() {},
+
+      display(kit, rt, dpr, clock) {
+        const { gl, blit } = kit;
+        display.bind();
+        gl.uniform1i(display.u.uTexture, rt.density.read.attach(0));
+        gl.uniform1f(display.u.uExposure, CFG.EXPOSURE);
+        gl.uniform2f(display.u.uRes, canvas.width, canvas.height);
+        gl.uniform1f(display.u.uScroll, scrollY);
+        gl.uniform1f(display.u.uDpr, dpr);
+        gl.uniform1f(display.u.uTime, clock);
+        blit(null);
+      },
+    });
   }
 
-  const ptr = { x: 0, y: 0, px: 0, py: 0, has: false, moved: false };
-  function onMove(cx, cy) {
-    const x = cx / innerWidth, y = 1 - cy / innerHeight;
-    if (!ptr.has) { ptr.has = true; ptr.x = ptr.px = x; ptr.y = ptr.py = y; return; }
-    ptr.x = x; ptr.y = y; ptr.moved = true;
+  /* ============================================================
+     MODE MANAGER
+     ============================================================ */
+  const canvases = { water: document.getElementById('water'), ink: document.getElementById('ink') };
+  const factories = { water: createWaterMode, ink: createInkMode };
+  const instances = {};
+  const buttons = [...document.querySelectorAll('.mode-btn')];
+  let active = null;
+
+  function setMode(name) {
+    if (active && active.name === name) return;
+    if (!instances[name]) {
+      const m = factories[name](canvases[name]);
+      if (!m) {
+        // Unsupported here — say so on the button instead of doing nothing.
+        const b = buttons.find(x => x.dataset.mode === name);
+        if (b) { b.disabled = true; b.style.opacity = '0.35'; b.title = 'Not supported by this browser'; }
+        return;
+      }
+      instances[name] = m;
+    }
+    if (active) { active.stop(); canvases[active.name].style.display = 'none'; }
+    active = instances[name];
+    canvases[name].style.display = 'block';
+    active.start();
+    buttons.forEach(b => {
+      const on = b.dataset.mode === name;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
   }
-  addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
-  addEventListener('touchmove', e => onMove(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-  addEventListener('mouseout', () => { ptr.has = false; });
+  buttons.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  setMode('water');
 
   // Anything else that wants to disturb the surface — the scroll handler does.
-  window.ValeWater = {
-    splat(x0, y0, x1, y1, force) {
-      splatSegment(x0, y0, x1, y1, (x1 - x0) * force, (y1 - y0) * force);
-    },
-  };
-
-  /* ---------- frame ---------- */
-  let last = performance.now(), scrollPx = 0;
-  function step(dt, decayD, decayV) {
-    gl.disable(gl.BLEND);
-    const tx = velocity.texelX, ty = velocity.texelY;
-
-    curlProg.bind();
-    gl.uniform2f(curlProg.u.texelSize, tx, ty);
-    gl.uniform1i(curlProg.u.uVelocity, velocity.read.attach(0));
-    blit(curl);
-
-    vorticityProg.bind();
-    gl.uniform2f(vorticityProg.u.texelSize, tx, ty);
-    gl.uniform1i(vorticityProg.u.uVelocity, velocity.read.attach(0));
-    gl.uniform1i(vorticityProg.u.uCurl, curl.attach(1));
-    gl.uniform1f(vorticityProg.u.curl, CFG.CURL);
-    gl.uniform1f(vorticityProg.u.dt, dt);
-    blit(velocity.write); velocity.swap();
-
-    divergenceProg.bind();
-    gl.uniform2f(divergenceProg.u.texelSize, tx, ty);
-    gl.uniform1i(divergenceProg.u.uVelocity, velocity.read.attach(0));
-    blit(divergence);
-
-    clearProg.bind();
-    gl.uniform1i(clearProg.u.uTexture, pressure.read.attach(0));
-    gl.uniform1f(clearProg.u.value, CFG.PRESSURE_DECAY);
-    blit(pressure.write); pressure.swap();
-
-    pressureProg.bind();
-    gl.uniform2f(pressureProg.u.texelSize, tx, ty);
-    gl.uniform1i(pressureProg.u.uDivergence, divergence.attach(0));
-    for (let i = 0; i < CFG.PRESSURE_ITERATIONS; i++) {
-      gl.uniform1i(pressureProg.u.uPressure, pressure.read.attach(1));
-      blit(pressure.write); pressure.swap();
-    }
-
-    gradientProg.bind();
-    gl.uniform2f(gradientProg.u.texelSize, tx, ty);
-    gl.uniform1i(gradientProg.u.uPressure, pressure.read.attach(0));
-    gl.uniform1i(gradientProg.u.uVelocity, velocity.read.attach(1));
-    blit(velocity.write); velocity.swap();
-
-    advectProg.bind();
-    gl.uniform2f(advectProg.u.texelSize, tx, ty);
-    gl.uniform1f(advectProg.u.dt, dt);
-    gl.uniform2f(advectProg.u.srcTexelSize, tx, ty);
-    gl.uniform1i(advectProg.u.uVelocity, velocity.read.attach(0));
-    gl.uniform1i(advectProg.u.uSource, velocity.read.attach(0));
-    gl.uniform1f(advectProg.u.dissipation, decayV);
-    blit(velocity.write); velocity.swap();
-
-    gl.uniform2f(advectProg.u.srcTexelSize, density.texelX, density.texelY);
-    gl.uniform1i(advectProg.u.uVelocity, velocity.read.attach(0));
-    gl.uniform1i(advectProg.u.uSource, density.read.attach(1));
-    gl.uniform1f(advectProg.u.dissipation, decayD);
-    blit(density.write); density.swap();
-
-    heightProg.bind();
-    gl.uniform1i(heightProg.u.uDensity, density.read.attach(0));
-    blit(height.write); height.swap();
-
-    blurProg.bind();
-    for (let i = 0; i < CFG.SMOOTH_PASSES; i++) {
-      gl.uniform2f(blurProg.u.dir, height.texelX, 0);
-      gl.uniform1i(blurProg.u.uTexture, height.read.attach(0));
-      blit(height.write); height.swap();
-      gl.uniform2f(blurProg.u.dir, 0, height.texelY);
-      gl.uniform1i(blurProg.u.uTexture, height.read.attach(0));
-      blit(height.write); height.swap();
-    }
-
-    normalProg.bind();
-    gl.uniform2f(normalProg.u.texelSize, density.texelX, density.texelY);
-    gl.uniform1f(normalProg.u.eps, CFG.NORMAL_EPS);
-    gl.uniform1i(normalProg.u.uHeight, height.read.attach(0));
-    blit(normalRT);
-
-    deltaProg.bind();
-    gl.uniform2f(deltaProg.u.texelSize, density.texelX, density.texelY);
-    gl.uniform1i(deltaProg.u.uNormal, normalRT.attach(0));
-    blit(deltaRT);
-  }
-
-  function frame(now) {
-    const dt = Math.min(Math.max((now - last) / 1000, 1 / 240), 1 / 30);
-    last = now;
-
-    if (ptr.moved) {
-      ptr.moved = false;
-      const dx = ptr.x - ptr.px, dy = ptr.y - ptr.py;
-      // A jump this large is a tab-in or a teleport, not a stroke — don't
-      // paint a bar across the screen for it.
-      if (Math.hypot(dx, dy) < 0.35) {
-        splatSegment(ptr.px, ptr.py, ptr.x, ptr.y, dx * CFG.SPLAT_FORCE, dy * CFG.SPLAT_FORCE);
-      }
-      ptr.px = ptr.x; ptr.py = ptr.y;
-    }
-
-    // Frame-rate independent version of "lose 3% each frame at 60fps".
-    step(dt, Math.pow(CFG.DENSITY_DISSIPATION, dt * 60), Math.pow(CFG.VELOCITY_DISSIPATION, dt * 60));
-
-    scrollPx = scrollY;
-    displayProg.bind();
-    gl.uniform1i(displayProg.u.uNormal, normalRT.attach(0));
-    gl.uniform1i(displayProg.u.uDelta, deltaRT.attach(1));
-    gl.uniform2f(displayProg.u.uRes, canvas.width, canvas.height);
-    gl.uniform1f(displayProg.u.uScroll, scrollPx);
-    gl.uniform1f(displayProg.u.uDpr, dpr);
-    gl.uniform1f(displayProg.u.uRefract, CFG.REFRACT);
-    gl.uniform1f(displayProg.u.uEmit, CFG.EMISSION);
-    blit(null);
-
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
+  window.ValeTrail = { splat: (...a) => active && active.push(...a) };
 })();
 
 
@@ -661,13 +928,13 @@ window.ValeWater = null;
     onUpdate: self => {
       const v = self.getVelocity();
       const now = performance.now();
-      if (Math.abs(v) < 1400 || now < cooldown || !window.ValeWater) return;
+      if (Math.abs(v) < 1400 || now < cooldown || !window.ValeTrail) return;
       cooldown = now + 110;
       const dir = v > 0 ? -1 : 1;
       const x = 0.12 + Math.random() * 0.76;
       const y = 0.5 + (Math.random() - 0.5) * 0.55;
       const reach = gsap.utils.clamp(0.04, 0.13, Math.abs(v) / 22000);
-      window.ValeWater.splat(x, y, x + (Math.random() - 0.5) * 0.06, y + dir * reach, 3200);
+      window.ValeTrail.splat(x, y, x + (Math.random() - 0.5) * 0.06, y + dir * reach, 3200);
     },
   });
 })();
