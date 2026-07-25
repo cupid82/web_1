@@ -8,102 +8,67 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <style>
-  :root { --ivory:#f5f5f0; --dim:rgba(245,245,240,0.42); --rule:rgba(245,245,240,0.13); }
-  * { box-sizing: border-box; }
-  html { scroll-behavior:auto; }
-  body { margin:0; background:#000; color:var(--ivory); font-family:'Inter',system-ui,sans-serif;
-    font-weight:300; line-height:1.7; -webkit-font-smoothing:antialiased; overflow-x:hidden; }
-  a { color:var(--ivory); text-decoration:none; }
+  /* Ink is a dark page, Water a bright one, so the type colours live in
+     variables and the mode manager swaps the class on <body>. */
+  :root { --fg:#f5f5f0; --dim:rgba(245,245,240,0.42); --page:#0b0a10;
+    --pill:rgba(18,16,26,0.5); --pill-line:rgba(180,170,255,0.22); }
+  body.t-water { --fg:#0c2b2a; --dim:rgba(12,43,42,0.6); --page:#b9e7e0;
+    --pill:rgba(255,255,255,0.44); --pill-line:rgba(12,43,42,0.2); }
 
-  /* Both modes paint the same drifting colour field, then their own trail on
-     top, and screen the result over the page. Screen only ever adds light, so
-     the type underneath stays readable and true black stays black. */
-  #water, #ink { position:fixed; inset:0; width:100%; height:100%; z-index:40;
-    pointer-events:none; mix-blend-mode:screen; }
+  * { box-sizing: border-box; }
+  /* One screen, no scroll. */
+  html, body { height:100%; overflow:hidden; }
+  body { margin:0; background:var(--page); color:var(--fg); font-family:'Inter',system-ui,sans-serif;
+    font-weight:300; line-height:1.7; -webkit-font-smoothing:antialiased;
+    transition:background .6s ease, color .6s ease; }
+  a { color:var(--fg); text-decoration:none; }
+
+  /* The canvas paints the page's whole background — field and trail together,
+     opaque — and the type sits on top of it. */
+  #water, #ink { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
   #ink { display:none; }
 
   /* Mode toggle */
   .modes { position:fixed; top:1.15rem; left:50%; transform:translateX(-50%); z-index:60;
     display:flex; gap:0.3rem; padding:0.3rem; border-radius:999px;
-    background:rgba(18,16,26,0.5); border:1px solid rgba(180,170,255,0.2);
+    background:var(--pill); border:1px solid var(--pill-line);
     backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-    box-shadow:0 6px 30px rgba(0,0,0,0.5); }
+    box-shadow:0 6px 30px rgba(0,0,0,0.18); }
   .mode-btn { appearance:none; border:0; cursor:pointer; padding:0.5rem 1.1rem; border-radius:999px;
-    background:transparent; color:rgba(245,245,240,0.6); font-family:'Inter',sans-serif;
+    background:transparent; color:var(--dim); font-family:'Inter',sans-serif;
     font-weight:500; font-size:0.66rem; letter-spacing:0.2em; text-transform:uppercase;
     transition:color .35s ease, background .35s ease; }
-  .mode-btn:hover { color:rgba(245,245,240,0.92); }
-  .mode-btn.is-active { color:#15121c; background:linear-gradient(135deg,#dcd2ff,#9fe8e0);
-    box-shadow:0 2px 18px rgba(160,190,255,0.3); }
+  .mode-btn:hover { color:var(--fg); }
+  .mode-btn.is-active { color:var(--page); background:var(--fg); }
   @media (max-width:620px) { .modes { top:auto; bottom:1.2rem; } .mode-btn { padding:0.45rem 0.8rem; font-size:0.58rem; } }
 
   nav { position:fixed; top:0; left:0; right:0; z-index:50; display:flex; align-items:center;
-    justify-content:space-between; padding:1.4rem 2.2rem; mix-blend-mode:difference; }
+    justify-content:space-between; padding:1.4rem 2.2rem; }
   nav .brand { font-family:'Playfair Display',Georgia,serif; font-size:1.3rem; font-weight:600; letter-spacing:0.06em; }
   .back { display:inline-flex; align-items:center; gap:0.6rem; font-size:0.74rem; letter-spacing:0.24em;
-    text-transform:uppercase; color:rgba(245,245,240,0.75); }
-  .back:hover { color:#fff; }
+    text-transform:uppercase; color:var(--dim); }
+  .back:hover { color:var(--fg); }
   .back .arrow { transition:transform .4s cubic-bezier(.2,.7,.2,1); }
   .back:hover .arrow { transform:translateX(-5px); }
 
-  section { position:relative; z-index:2; padding:0 2.2rem; }
-  .wrap { max-width:1180px; margin:0 auto; }
-
   /* ---- hero ---- */
-  #hero { min-height:100svh; display:flex; flex-direction:column; align-items:center;
-    justify-content:center; text-align:center; }
+  #hero { position:relative; z-index:2; height:100svh; padding:0 2.2rem; display:flex;
+    flex-direction:column; align-items:center; justify-content:center; text-align:center; }
   .kicker { font-size:0.7rem; font-weight:500; letter-spacing:0.42em; text-transform:uppercase;
     color:var(--dim); margin-bottom:1.6rem; }
   h1 { margin:0; font-family:'Playfair Display',Georgia,serif; font-weight:500; font-style:italic;
-    font-size:clamp(3rem,12vw,9rem); line-height:0.92; letter-spacing:0.005em; color:#f8f4ec; }
+    font-size:clamp(3rem,12vw,9rem); line-height:0.92; letter-spacing:0.005em; color:var(--fg); }
   h1 .ltr { display:inline-block; will-change:transform; }
   .lede { margin:1.9rem 0 0; font-size:0.94rem; letter-spacing:0.02em; color:var(--dim); max-width:34ch; }
-  .cue { position:absolute; bottom:2.2rem; left:50%; transform:translateX(-50%);
-    font-size:0.62rem; letter-spacing:0.34em; text-transform:uppercase; color:rgba(245,245,240,0.3); }
-  .cue i { display:block; width:1px; height:44px; margin:0.9rem auto 0; background:var(--rule);
-    transform-origin:top; }
-
-  /* ---- verse ---- */
-  #verse { padding-top:34vh; padding-bottom:34vh; }
-  .verse-line { display:block; overflow:hidden; }
-  .verse-line span { display:block; font-family:'Playfair Display',Georgia,serif; font-weight:400;
-    font-size:clamp(1.7rem,4.6vw,3.5rem); line-height:1.22; color:#f2efe7; }
-  .verse-line + .verse-line span { color:rgba(242,239,231,0.55); }
-
-  /* ---- pinned beats ---- */
-  #beats { height:100svh; display:flex; align-items:center; }
-  .beats-grid { display:grid; grid-template-columns:1fr; gap:2.4rem; width:100%; }
-  .beat { position:relative; }
-  .beat-no { font-size:0.66rem; letter-spacing:0.34em; color:var(--dim); }
-  .beat-t { margin:0.7rem 0 0.5rem; font-family:'Playfair Display',Georgia,serif; font-style:italic;
-    font-weight:500; font-size:clamp(2.2rem,7vw,4.6rem); line-height:1; }
-  .beat-d { margin:0; font-size:0.95rem; color:var(--dim); max-width:38ch; }
-  .beat-bar { position:absolute; left:0; right:0; bottom:-1.2rem; height:1px; background:var(--rule); }
-  .beat-bar i { display:block; height:100%; width:0%; background:rgba(245,245,240,0.7); }
-
-  /* ---- marquee ---- */
-  #tide { padding:18vh 0; overflow:hidden; }
-  .tide-row { display:flex; width:max-content; white-space:nowrap; }
-  .tide-row span { font-family:'Playfair Display',Georgia,serif; font-style:italic;
-    font-size:clamp(2.6rem,9vw,7rem); line-height:1.05; padding-right:0.5em; color:rgba(245,245,240,0.1); }
-  .tide-row.lit span { color:rgba(245,245,240,0.86); }
-
-  /* ---- outro ---- */
-  #outro { min-height:78svh; display:flex; flex-direction:column; align-items:center;
-    justify-content:center; text-align:center; gap:1.4rem; }
-  .outro-t { font-family:'Playfair Display',Georgia,serif; font-style:italic; font-weight:500;
-    font-size:clamp(1.8rem,5vw,3.2rem); margin:0; }
-  .outro-n { margin:0; font-size:0.9rem; color:var(--dim); }
 
   [data-anim] { opacity:0; }
-  .no-gsap [data-anim], .reduced [data-anim] { opacity:1; }
-  @media (prefers-reduced-motion: reduce) { [data-anim] { opacity:1; } #water { display:none; } }
-  @media (max-width:640px) { nav { padding:1.1rem 1.3rem; } section { padding:0 1.3rem; } }
+  .no-gsap [data-anim] { opacity:1; }
+  @media (prefers-reduced-motion: reduce) { [data-anim] { opacity:1; } }
+  @media (max-width:640px) { nav { padding:1.1rem 1.3rem; } #hero { padding:0 1.3rem; } }
 </style>
 </head>
-<body>
+<body class="t-water">
   <canvas id="water"></canvas>
   <canvas id="ink"></canvas>
 
@@ -121,65 +86,24 @@
     <div class="kicker" data-anim>Enchanted Forest · Midnight Falls</div>
     <h1 id="title">Lumen Vale</h1>
     <p class="lede" data-anim>Drag the cursor. The water holds the shape for a moment, then lets it go.</p>
-    <div class="cue" data-anim>Scroll<i id="cueLine"></i></div>
-  </section>
-
-  <section id="verse">
-    <div class="wrap">
-      <p class="verse-line"><span>Still water holds the whole sky.</span></p>
-      <p class="verse-line"><span>Disturb it and the sky breaks</span></p>
-      <p class="verse-line"><span>into a thousand smaller skies.</span></p>
-    </div>
-  </section>
-
-  <section id="beats">
-    <div class="wrap beats-grid">
-      <div class="beat" data-beat>
-        <div class="beat-no">01 — Falls</div>
-        <h2 class="beat-t">Midnight pours</h2>
-        <p class="beat-d">Over the ledge and never quite lands. The vale keeps the sound instead.</p>
-        <div class="beat-bar"><i></i></div>
-      </div>
-      <div class="beat" data-beat>
-        <div class="beat-no">02 — Grove</div>
-        <h2 class="beat-t">Every leaf a lens</h2>
-        <p class="beat-d">Light arrives twice — once through the canopy, once off the surface.</p>
-        <div class="beat-bar"><i></i></div>
-      </div>
-      <div class="beat" data-beat>
-        <div class="beat-no">03 — Vale</div>
-        <h2 class="beat-t">The water counts</h2>
-        <p class="beat-d">Nothing here is still for long enough to be measured. That is the point.</p>
-        <div class="beat-bar"><i></i></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="tide">
-    <div class="tide-row" id="tideA"></div>
-    <div class="tide-row lit" id="tideB"></div>
-  </section>
-
-  <section id="outro">
-    <h2 class="outro-t" data-anim>Lumen Vale</h2>
-    <p class="outro-n" data-anim>More coming soon.</p>
   </section>
 
 <script>
 /* ============================================================
    THE TRAIL — two modes over one drifting colour field
 
-   Both modes share a backdrop: a slow aurora of violet, teal and gold
-   noise with a crisp dot lattice laid over it. It is drawn inside the
-   shader rather than in CSS for one reason — the water mode has to be
-   able to bend it. Refraction needs something to refract.
+   Both modes share a backdrop: a slow aurora of noise with a crisp dot
+   lattice laid over it, each mode passing its own palette. It is drawn
+   inside the shader rather than in CSS for one reason — the water mode
+   has to be able to bend it. Refraction needs something to refract.
 
    MOONLIT WATER  A stable-fluids sim whose *density* field is read as a
    height map. Blurred, its gradient becomes a surface normal, and that
    normal offsets the UV used to sample the backdrop — so what you see is
    light bending, not dye. The unblurred gradient is mixed back in at low
    weight for surface texture, and a second derivative of the normal gives
-   the thin bright rim that reads as wet.
+   the thin bright rim that reads as wet. Blurred wider still, the same
+   height map becomes the halo that lights up while the cursor moves.
 
    LUMINOUS INK   The same simulation with the dye rendered directly, in a
    gold → violet → moon-blue → mint palette that walks with time.
@@ -188,7 +112,6 @@
    pointer position, so a fast flick leaves one unbroken ribbon instead of
    a string of dots.
    ============================================================ */
-window.ValeTrail = null;
 (() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
@@ -207,7 +130,7 @@ window.ValeTrail = null;
      over the page, so brightness here is capped by how much the type
      underneath can take before it washes out. */
   const BACKDROP = `
-    uniform vec2 uRes; uniform float uScroll, uDpr, uTime;
+    uniform vec2 uRes; uniform float uDpr, uTime;
     uniform vec3 uFieldBase, uColA, uColB, uColC;
     uniform float uFieldGain, uLatticeGain;
 
@@ -228,9 +151,9 @@ window.ValeTrail = null;
       return s;
     }
 
-    // Page coordinates in "screens", so the field scrolls with the document.
+    // Square-ish coordinates, so the field is not stretched by the aspect.
     vec2 fieldUv (vec2 uv) {
-      return vec2(uv.x * (uRes.x / uRes.y), (1.0 - uv.y) + uScroll * uDpr / uRes.y);
+      return vec2(uv.x * (uRes.x / uRes.y), 1.0 - uv.y);
     }
 
     vec3 aurora (vec2 uv) {
@@ -240,15 +163,16 @@ window.ValeTrail = null;
       vec3 c = uColA * pow(a, 2.3);
       c += uColB * pow(b, 2.5);
       c += uColC * pow(a * b, 3.2);          // the third colour only where the two cross
-      // uFieldBase lifts the whole page off pure black, so there is always
-      // something for the water to bend.
+      // uFieldBase is the colour of the page itself. The three above are
+      // signed, so a dark palette lifts off it and a bright one tints into it.
       return uFieldBase + c * uFieldGain;
     }
 
     // The crisp part: a dot lattice on a hairline grid. This is what makes
     // the refraction legible — smooth colour alone barely shows the bend.
+    // A negative uLatticeGain inks it dark, for the bright page.
     float lattice (vec2 uv) {
-      vec2 p = vec2(uv.x, 1.0 - uv.y) * uRes + vec2(0.0, uScroll * uDpr);
+      vec2 p = vec2(uv.x, 1.0 - uv.y) * uRes;
       float g = 0.0;
       float cell = 46.0 * uDpr;
       vec2 f = abs(fract(p / cell) - 0.5) * cell;
@@ -260,9 +184,11 @@ window.ValeTrail = null;
       return g * uLatticeGain;
     }`;
 
-  /* Ink keeps the palette it has always had; Water borrows the periwinkle and
-     lilac the reference site is built on (its page sits on rgb(196,197,241)),
-     lifted well off black so the refraction actually has something to show. */
+  /* Ink keeps the palette it has always had: colour added onto black.
+     Water is the opposite — a bright turquoise page, near enough to white to
+     stay light, with its colours *subtracted* into it. Sunlit shallows rather
+     than the usual glowing dark, and the lattice inks dark over the top so
+     there is structure holding the colour in place. */
   const PALETTES = {
     ink: {
       base: [0.000, 0.000, 0.000],
@@ -272,11 +198,11 @@ window.ValeTrail = null;
       gain: 1.0, lattice: 1.0,
     },
     water: {
-      base: [0.080, 0.076, 0.155],   // never-black periwinkle floor
-      a: [0.391, 0.340, 0.808],      // periwinkle
-      b: [0.434, 0.364, 0.686],      // lilac
-      c: [0.450, 0.660, 0.750],      // pale ice-blue at the crossings
-      gain: 1.7, lattice: 1.9,
+      base: [0.725, 0.906, 0.878],    // bright turquoise cut with white
+      a: [-0.300, -0.075, -0.040],    // deeper turquoise where the noise banks
+      b: [ 0.150,  0.035, -0.130],    // warm sand, for the light on the shallows
+      c: [ 0.190,  0.115,  0.135],    // near-white foam at the crossings
+      gain: 1.0, lattice: -1.15,
     },
   };
   function setBackdrop(gl, prog, pal, canvas, dpr, clock) {
@@ -287,7 +213,6 @@ window.ValeTrail = null;
     gl.uniform1f(prog.u.uFieldGain, pal.gain);
     gl.uniform1f(prog.u.uLatticeGain, pal.lattice);
     gl.uniform2f(prog.u.uRes, canvas.width, canvas.height);
-    gl.uniform1f(prog.u.uScroll, scrollY);
     gl.uniform1f(prog.u.uDpr, dpr);
     gl.uniform1f(prog.u.uTime, clock);
   }
@@ -545,6 +470,7 @@ window.ValeTrail = null;
     }
 
     const ptr = { x: 0, y: 0, px: 0, py: 0, has: false, moved: false };
+    let moveSpeed = 0;                 // 0..1, how hard the cursor is being dragged
     function onMove(cx, cy) {
       const x = cx / innerWidth, y = 1 - cy / innerHeight;
       if (!ptr.has) { ptr.has = true; ptr.x = ptr.px = x; ptr.y = ptr.py = y; return; }
@@ -560,30 +486,31 @@ window.ValeTrail = null;
       const dt = Math.min(Math.max((now - last) / 1000, 1 / 240), 1 / 30);
       last = now; clock += dt;
 
+      let stroke = 0;
       if (ptr.moved) {
         ptr.moved = false;
         const dx = ptr.x - ptr.px, dy = ptr.y - ptr.py;
+        const d = Math.hypot(dx, dy);
         // A jump this large is a tab-in or a teleport, not a stroke — don't
         // paint a bar across the screen for it.
-        if (Math.hypot(dx, dy) < 0.35) {
+        if (d < 0.35) {
           splat(ptr.px, ptr.py, ptr.x, ptr.y,
             dx * opts.splatForce, dy * opts.splatForce, opts.dyeColor(clock, dx, dy));
+          stroke = Math.min(1, d / dt / 2.2);   // screens per second, capped
         }
         ptr.px = ptr.x; ptr.py = ptr.y;
       }
+      // Lights the instant the cursor moves, fades over about half a second.
+      moveSpeed = Math.max(stroke, moveSpeed * Math.pow(0.92, dt * 60));
 
       // Frame-rate independent version of "lose N% each frame at 60fps".
       step(dt, Math.pow(opts.densityDissipation, dt * 60), Math.pow(opts.velocityDissipation, dt * 60));
-      opts.display(kit, rt, dpr, clock);
+      opts.display(kit, rt, dpr, clock, moveSpeed);
       rafId = requestAnimationFrame(frame);
     }
 
     return {
       name: opts.name, canvas,
-      push(x0, y0, x1, y1, force) {
-        const dx = (x1 - x0) * force, dy = (y1 - y0) * force;
-        splat(x0, y0, x1, y1, dx, dy, opts.dyeColor(clock, x1 - x0, y1 - y0));
-      },
       start() {
         if (running) return;
         running = true;
@@ -620,8 +547,10 @@ window.ValeTrail = null;
       SMOOTH_PASSES: 2,            // blurring the height is what makes it glass, not smoke
       DETAIL: 0.35,                // ...and mixing the raw gradient back in gives it texture
       NORMAL_EPS: 0.028,           // also the refraction strength
-      REFRACT: 1.35,
-      EMISSION: 1.85,
+      REFRACT: 1.5,
+      EMISSION: 1.0,               // a bright page needs far less added light than a black one
+      GLOW_PASSES: 3,              // widening passes that turn the height map into a halo
+      GLOW: 0.42,                  // ...and how much of it a full-speed drag lifts
     };
     let progs = null, height = null, normalRT = null, deltaRT = null;
 
@@ -685,8 +614,8 @@ window.ValeTrail = null;
               gl_FragColor = vec4(abs(R - C) + abs(B - C), 1.0);
             }`),
           display: program(HEAD + BACKDROP + `
-            uniform sampler2D uNormal, uDelta;
-            uniform float uRefract, uEmit;
+            uniform sampler2D uNormal, uDelta, uHalo;
+            uniform float uRefract, uEmit, uGlow;
             void main () {
               vec4 N = texture2D(uNormal, vUv);
               vec3 n = N.xyz;
@@ -704,13 +633,21 @@ window.ValeTrail = null;
               float spec = pow(max(dot(n, L), 0.0), 90.0);
               float fres = pow(1.0 - clamp(n.y, 0.0, 1.0), 1.4) * body;
 
-              vec3 tint = vec3(0.80, 0.86, 1.0);
-              vec3 water = crest * uEmit * tint;             // the wet rim
-              water += spec * 0.95 * vec3(0.97, 0.99, 1.0);  // sheen off the surface
-              water += fres * 1.15 * tint;                   // grazing-angle edge
-              water += body * 0.11 * tint;                   // volume, so it has weight
+              // On a bright page the water reads by going deeper, not brighter:
+              // the body of the trail pulls the field toward a saturated
+              // turquoise before any light is put back on top of it.
+              vec3 col = mix(base, base * vec3(0.60, 0.87, 0.93),
+                             clamp(body * 0.8 + fres * 0.55, 0.0, 1.0));
 
-              gl_FragColor = vec4(base + water, 1.0);
+              // The halo is the same height map blurred wide. uGlow rides the
+              // cursor speed, so a fast drag leaves a lit wake behind it and a
+              // surface at rest keeps almost none.
+              float halo = 1.0 - exp(-texture2D(uHalo, vUv).x * 0.05);
+              col += halo * uGlow * vec3(0.58, 0.92, 0.96);
+              col += crest * uEmit * vec3(0.86, 0.97, 1.0);   // the wet rim
+              col += spec * 0.6;                              // sheen off the surface
+
+              gl_FragColor = vec4(col, 1.0);
             }`),
         };
       },
@@ -743,16 +680,32 @@ window.ValeTrail = null;
         gl.uniform2f(progs.delta.u.texelSize, rt.density.texelX, rt.density.texelY);
         gl.uniform1i(progs.delta.u.uNormal, normalRT.attach(0));
         blit(deltaRT);
+
+        /* Nothing reads the sharp height once the normal is out, so the glow
+           halo is a few more passes over the same map — each one twice as wide
+           as the last, which buys a big soft radius for three blits. */
+        progs.blur.bind();
+        for (let i = 0; i < CFG.GLOW_PASSES; i++) {
+          const s = 2 << i;
+          gl.uniform2f(progs.blur.u.dir, height.texelX * s, 0);
+          gl.uniform1i(progs.blur.u.uTexture, height.read.attach(0));
+          blit(height.write); height.swap();
+          gl.uniform2f(progs.blur.u.dir, 0, height.texelY * s);
+          gl.uniform1i(progs.blur.u.uTexture, height.read.attach(0));
+          blit(height.write); height.swap();
+        }
       },
 
-      display(kit, rt, dpr, clock) {
+      display(kit, rt, dpr, clock, speed) {
         const { gl, blit } = kit;
         const p = progs.display;
         p.bind();
         gl.uniform1i(p.u.uNormal, normalRT.attach(0));
         gl.uniform1i(p.u.uDelta, deltaRT.attach(1));
+        gl.uniform1i(p.u.uHalo, height.read.attach(2));
         gl.uniform1f(p.u.uRefract, CFG.REFRACT);
         gl.uniform1f(p.u.uEmit, CFG.EMISSION);
+        gl.uniform1f(p.u.uGlow, CFG.GLOW * speed);
         setBackdrop(gl, p, PALETTES.water, canvas, dpr, clock);
         blit(null);
       },
@@ -854,6 +807,7 @@ window.ValeTrail = null;
     if (active) { active.stop(); canvases[active.name].style.display = 'none'; }
     active = instances[name];
     canvases[name].style.display = 'block';
+    document.body.className = 't-' + name;   // Water is a light page, Ink a dark one
     active.start();
     buttons.forEach(b => {
       const on = b.dataset.mode === name;
@@ -863,110 +817,28 @@ window.ValeTrail = null;
   }
   buttons.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
   setMode('water');
-
-  // Anything else that wants to disturb the surface — the scroll handler does.
-  window.ValeTrail = { splat: (...a) => active && active.push(...a) };
 })();
 
 
 /* ============================================================
-   THE SCROLL
+   THE TITLE
    ============================================================ */
 (() => {
-  const gsap = window.gsap, ST = window.ScrollTrigger;
-
-  // Marquee text, built here so the markup stays readable.
-  const words = 'Lumen Vale — Midnight Falls — ';
-  for (const id of ['tideA', 'tideB']) {
-    const row = document.getElementById(id);
-    row.innerHTML = '<span>' + words.repeat(4) + '</span><span>' + words.repeat(4) + '</span>';
-  }
+  const gsap = window.gsap;
 
   // Split the title so each letter can be lifted on its own.
   const title = document.getElementById('title');
-  const letters = [];
   title.innerHTML = title.textContent.split('').map(c =>
     c === ' ' ? '<span class="ltr">&nbsp;</span>' : `<span class="ltr">${c}</span>`).join('');
-  letters.push(...title.querySelectorAll('.ltr'));
+  const letters = [...title.querySelectorAll('.ltr')];
 
-  if (!gsap || !ST) { document.documentElement.classList.add('no-gsap'); return; }
-  gsap.registerPlugin(ST);
+  if (!gsap) { document.documentElement.classList.add('no-gsap'); return; }
 
-  /* ---- hero ---- */
   gsap.set(letters, { yPercent: 118, opacity: 0 });
-  const intro = gsap.timeline({ delay: 0.15 });
-  intro
+  gsap.timeline({ delay: 0.15 })
     .to('.kicker', { opacity: 1, duration: 1.1, ease: 'power2.out' })
     .to(letters, { yPercent: 0, opacity: 1, duration: 1.15, ease: 'expo.out', stagger: 0.045 }, 0.1)
-    .to('.lede', { opacity: 1, y: 0, duration: 1, ease: 'power2.out' }, 0.75)
-    .to('.cue', { opacity: 1, duration: 0.9 }, 0.95);
-  gsap.fromTo('#cueLine', { scaleY: 0.15 }, { scaleY: 1, duration: 1.5, ease: 'power2.inOut', repeat: -1, yoyo: true });
-
-  // Hero drifts away as you leave it.
-  gsap.to('#hero .kicker, #hero .lede, #hero .cue', {
-    opacity: 0, y: -30, ease: 'none',
-    scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom 40%', scrub: true },
-  });
-  gsap.to(letters, {
-    yPercent: -55, opacity: 0, ease: 'none', stagger: 0.03,
-    scrollTrigger: { trigger: '#hero', start: '25% top', end: 'bottom top', scrub: 0.6 },
-  });
-
-  /* ---- verse: each line rises out of its own clip ---- */
-  gsap.utils.toArray('.verse-line span').forEach((line, i) => {
-    gsap.fromTo(line,
-      { yPercent: 110, opacity: 0 },
-      { yPercent: 0, opacity: 1, duration: 1.1, ease: 'expo.out', delay: i * 0.08,
-        scrollTrigger: { trigger: line, start: 'top 88%', once: true } });
-  });
-
-  /* ---- beats: pinned, one at a time, bar filling underneath ---- */
-  const beats = gsap.utils.toArray('[data-beat]');
-  gsap.set(beats, { opacity: 0.12 });
-  const beatsTl = gsap.timeline({
-    scrollTrigger: { trigger: '#beats', start: 'top top', end: '+=260%', pin: true, scrub: 0.7 },
-  });
-  beats.forEach((b, i) => {
-    beatsTl
-      .to(b, { opacity: 1, duration: 0.6 }, i * 1)
-      .fromTo(b.querySelector('.beat-bar i'), { width: '0%' }, { width: '100%', duration: 0.9, ease: 'none' }, i * 1)
-      .to(b, { opacity: 0.12, duration: 0.5 }, i * 1 + 0.85);
-  });
-
-  /* ---- tide: two rows sliding opposite ways, skewed by scroll speed ---- */
-  gsap.to('#tideA', { xPercent: -50, duration: 26, ease: 'none', repeat: -1 });
-  gsap.fromTo('#tideB', { xPercent: -50 }, { xPercent: 0, duration: 32, ease: 'none', repeat: -1 });
-  ST.create({
-    trigger: '#tide', start: 'top bottom', end: 'bottom top',
-    onUpdate: self => {
-      const skew = gsap.utils.clamp(-14, 14, self.getVelocity() / -280);
-      gsap.to('#tideA, #tideB', { skewX: skew, duration: 0.7, ease: 'power3.out', overwrite: 'auto' });
-    },
-  });
-
-  /* ---- outro ---- */
-  gsap.to('#outro [data-anim]', {
-    opacity: 1, y: 0, duration: 1.1, ease: 'power2.out', stagger: 0.12,
-    scrollTrigger: { trigger: '#outro', start: 'top 75%', once: true },
-  });
-
-  /* ---- scrolling disturbs the surface ----
-     A hard scroll drags a horizontal stroke through the water, so the page
-     sloshes even when the cursor is still. */
-  let cooldown = 0;
-  ST.create({
-    onUpdate: self => {
-      const v = self.getVelocity();
-      const now = performance.now();
-      if (Math.abs(v) < 1400 || now < cooldown || !window.ValeTrail) return;
-      cooldown = now + 110;
-      const dir = v > 0 ? -1 : 1;
-      const x = 0.12 + Math.random() * 0.76;
-      const y = 0.5 + (Math.random() - 0.5) * 0.55;
-      const reach = gsap.utils.clamp(0.04, 0.13, Math.abs(v) / 22000);
-      window.ValeTrail.splat(x, y, x + (Math.random() - 0.5) * 0.06, y + dir * reach, 3200);
-    },
-  });
+    .to('.lede', { opacity: 1, y: 0, duration: 1, ease: 'power2.out' }, 0.75);
 })();
 </script>
 </body>
