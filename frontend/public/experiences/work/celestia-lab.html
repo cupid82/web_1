@@ -30,6 +30,28 @@
   .stage { margin-top:4rem; border:1px solid var(--hair); border-radius:2px; min-height:52vh;
     display:flex; align-items:center; justify-content:center; text-align:center; padding:3rem 2rem; }
   .stage .empty { font-size:0.74rem; letter-spacing:0.24em; text-transform:uppercase; color:rgba(245,245,240,0.28); }
+
+  /* Hide the page until the session check has run, so protected content
+     never flashes before a redirect. */
+  body { visibility:hidden; }
+  body.ready { visibility:visible; }
+
+  /* Signed-in account chip */
+  .account { position:fixed; right:2.2rem; bottom:1.8rem; z-index:50; display:none; align-items:center; gap:0.9rem;
+    padding:0.55rem 0.6rem 0.55rem 1.1rem; border-radius:999px;
+    border:1px solid var(--hair); background:rgba(0,0,0,0.6);
+    font-size:0.74rem; color:rgba(245,245,240,0.55); }
+  .account.is-on { display:flex; }
+  .account .sign-out { appearance:none; cursor:pointer; padding:0.4rem 0.95rem; border-radius:999px;
+    border:1px solid rgba(233,207,160,0.32); background:transparent; color:var(--gold);
+    font-family:'Inter',sans-serif; font-size:0.64rem; font-weight:500; letter-spacing:0.18em; text-transform:uppercase;
+    transition:color .35s ease, background .35s ease; }
+  .account .sign-out:hover { color:#0d0b08; background:var(--gold); }
+
+  /* Only while Supabase has not been configured yet */
+  .unconfigured { display:none; margin-top:2rem; border:1px solid rgba(233,207,160,0.3); border-radius:2px;
+    padding:0.9rem 1.2rem; font-size:0.8rem; color:rgba(233,207,160,0.75); }
+  .unconfigured.is-on { display:block; }
 </style>
 </head>
 <body>
@@ -43,9 +65,57 @@
     <h1>The Lab</h1>
     <p class="lede">A stage for experiments — motion, shaders, interaction. Nothing precious here; things get built, broken, and rebuilt.</p>
 
+    <p class="unconfigured" id="unconfigured">
+      Supabase isn’t configured yet, so this page is open to anyone. Fill in
+      <code>experiences/supabase-client.js</code> to turn the sign-in gate on.
+    </p>
+
     <section class="stage">
       <p class="empty">Stage empty — first experiment goes here</p>
     </section>
   </main>
+
+  <div class="account" id="account">
+    <span id="account-email"></span>
+    <button class="sign-out" id="sign-out">Sign out</button>
+  </div>
+
+<script type="module">
+  import { getSupabase, isConfigured, AUTH_URL } from '../supabase-client.js';
+
+  // Before setup, leave the page reachable rather than locking it out entirely.
+  if (!isConfigured()) {
+    document.getElementById('unconfigured').classList.add('is-on');
+    document.body.classList.add('ready');
+  } else {
+    try {
+      const supabase = await getSupabase();
+
+      // getSession() also finishes the OAuth handshake: coming back from Google
+      // the credentials are still in the URL, and the client reads them here.
+      const { data: { session } } = await supabase.auth.getSession();
+
+      if (!session) {
+        location.replace(AUTH_URL);
+      } else {
+        // Drop the leftover OAuth params so a refresh keeps a clean URL.
+        history.replaceState(null, '', location.pathname);
+
+        document.getElementById('account-email').textContent = session.user.email ?? 'Signed in';
+        document.getElementById('account').classList.add('is-on');
+        document.body.classList.add('ready');
+
+        document.getElementById('sign-out').addEventListener('click', async () => {
+          await supabase.auth.signOut();
+          location.replace(AUTH_URL);
+        });
+      }
+    } catch (err) {
+      // Never leave the page stuck invisible if the client fails to load.
+      console.error('Supabase auth check failed:', err);
+      location.replace(AUTH_URL);
+    }
+  }
+</script>
 </body>
 </html>
