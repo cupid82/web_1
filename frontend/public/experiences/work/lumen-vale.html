@@ -440,22 +440,35 @@
      A damped wave equation on a grid — h'' = c²∇²h, the same maths a pool
      obeys. The cursor presses a dent into the surface along the segment it
      just covered, and everything after that is the equation doing its own
-     work: rings spread out of the dent, run through each other, reflect off
-     the edges of the basin and fade. Nothing is painted anywhere. What you
-     see is the page seen *through* that surface — bent by its slope,
-     brightened where its curvature gathers light, with a glint off the
-     steep faces.
+     work: rings spread out of the dent and run through each other.
+
+     It is a trail, though, not a pool. A wet band is laid down along the
+     same segment and fades over a second or so, and the water only exists
+     inside it: outside the band the surface is damped so hard that a ripple
+     dies within a few cells of where the cursor went, and the display fades
+     out with the band as well. So a small movement disturbs a small patch,
+     and every trail is gone shortly after it is drawn.
+
+     Nothing is painted anywhere. What you see is the page seen *through*
+     that surface — bent by its slope, brightened where its curvature
+     gathers light, with a glint off the steep faces.
      ============================================================ */
   function createWaterMode(canvas) {
     const CFG = {
-      ROWS: 512,          // grid rows; columns follow the aspect, so rings stay round
+      ROWS: 400,          // grid rows; columns follow the aspect, so rings stay round
       C2: 0.45,           // wave speed², in cells per step — 0.5 is where it goes unstable
-      DAMPING: 0.9965,    // per step — the surface is calm again a couple of seconds after
-      EDGE: 0.94,         // extra damping in the border band, where waves are absorbed
-      STEP_HZ: 400,       // fixed step rate, so ripples travel at the same speed anywhere
+      DAMPING: 0.9975,    // per step
+      /* Rows and step rate together set how fast a ripple crosses the screen:
+         sqrt(C2) cells a step is about one screen height a second here. Much
+         slower than that and the cursor outruns its own waves, which leaves a
+         narrow wake cone behind it instead of rings around it. */
+      STEP_HZ: 640,
       RADIUS: 0.0006,     // the cursor's footprint on the surface — small, for tight rings
       PRESS: 1.4,         // how far down it holds the surface
       GRIP: 0.5,          // ...and how much of that gap it closes per frame
+      TRAIL: 0.018,       // how wide the wet band around the stroke is
+      TRAIL_DECAY: 0.9984,// per step — the band holds for about a second, gone by two
+      CONFINE: 0.955,     // damping on dry page, which is what keeps ripples local
       /* The three below read the surface one cell at a time, so a finer grid
          hands them smaller numbers. They are quoted at REF_ROWS and scaled
          from there. On a live ripple the slope runs about 0.05 per cell. */
@@ -475,21 +488,24 @@
         const { gl, program, createDoubleFBO } = kit;
         const h = CFG.ROWS, w = Math.round(h * aspect);
         texel = [1 / w, 1 / h];
-        // r = the surface now, g = the surface one step ago. Those two are the
-        // entire state the wave equation needs to carry forward.
-        state = createDoubleFBO(w, h, gl.RG16F, gl.RG);
+        // r = the surface now, g = the surface one step ago — the whole state
+        // the wave equation carries forward — and b = the wet band.
+        state = createDoubleFBO(w, h, gl.RGBA16F, gl.RGBA);
         if (progs) return;
         progs = {
           /* The cursor presses the surface *toward* -PRESS along the segment
              rather than adding to it, so resting on one spot cannot pump the
-             sim full of energy. Both channels are set together, which means
-             the dent is held still — it collapses when the cursor leaves and
-             the rings come off that collapse. */
+             sim full of energy. Both height channels are set together, which
+             means the dent is held still — it collapses when the cursor leaves
+             and the rings come off that collapse. The band is laid down over
+             the same segment but much wider, since it has to give the ripples
+             somewhere to run. */
           press: program(HEAD + `
-            uniform sampler2D uState; uniform float aspectRatio, radius, depth, grip;
+            uniform sampler2D uState;
+            uniform float aspectRatio, radius, trail, depth, grip;
             uniform vec2 point, prevPoint;
             void main () {
-              vec2 s = texture2D(uState, vUv).xy;
+              vec3 s = texture2D(uState, vUv).xyz;
               vec2 a = vec2(prevPoint.x * aspectRatio, prevPoint.y);
               vec2 b = vec2(point.x * aspectRatio, point.y);
               vec2 uv = vec2(vUv.x * aspectRatio, vUv.y);
@@ -498,29 +514,34 @@
               vec2 q;
               if (len < 1e-5) { q = uv - a; }
               else { float t = clamp(dot(ab / len, uv - a), 0.0, len); q = uv - (a + ab / len * t); }
+              float d = dot(q, q);
               // grip < 1 eases the surface down over a few frames instead of
               // snapping it, which keeps the sim from ringing at cell scale
               // right under the cursor.
-              float g = exp(-dot(q, q) / radius) * grip;
-              gl_FragColor = vec4(mix(s.x, -depth, g), mix(s.y, -depth, g), 0.0, 1.0);
+              float g = exp(-d / radius) * grip;
+              gl_FragColor = vec4(mix(s.x, -depth, g), mix(s.y, -depth, g),
+                                  max(s.z, exp(-d / trail)), 1.0);
             }`),
           /* The equation itself: Verlet in time, five-point stencil in space.
              The next surface is twice this one minus the last one, pushed by
              the curvature of its own neighbourhood. */
           step: program(HEAD + `
-            uniform sampler2D uState; uniform float c2, damping, edge;
+            uniform sampler2D uState; uniform float c2, damping, confine, decay;
             void main () {
-              vec2 s = texture2D(uState, vUv).xy;
+              vec3 s = texture2D(uState, vUv).xyz;
               float lap = texture2D(uState, vL).x + texture2D(uState, vR).x
                         + texture2D(uState, vT).x + texture2D(uState, vB).x - 4.0 * s.x;
               float h = (2.0 * s.x - s.y + c2 * lap) * damping;
-              /* Sampling clamps at the borders, which is a hard wall, and a
-                 screen that keeps every wave it is ever given turns to soup.
-                 A band of heavier damping around the edge drinks them instead,
-                 so a ripple runs off the page the way it runs out of sight. */
-              vec2 d = min(vUv, 1.0 - vUv);
-              gl_FragColor = vec4(h * mix(edge, 1.0, smoothstep(0.0, 0.07, min(d.x, d.y))),
-                                  s.x, 0.0, 1.0);
+              /* Dry page drinks the wave. Ripples still spread the way the
+                 equation says they do, but only as far as the band the cursor
+                 wet — a stroke in one corner leaves the other corner still.
+                 The gate is a smoothstep rather than the band itself, so a
+                 band that is merely fading still carries its waves properly;
+                 otherwise the tail of a long stroke goes flat while the head
+                 is still being drawn. */
+              float band = s.z * decay;
+              gl_FragColor = vec4(h * mix(confine, 1.0, smoothstep(0.0, 0.25, band)),
+                                  s.x, band, 1.0);
             }`),
           display: program(HEAD + BACKDROP + `
             uniform sampler2D uState; uniform vec2 texelSize;
@@ -542,6 +563,12 @@
               vec2 grad = vec2((tr + 2.0 * r + br) - (tl + 2.0 * l + bl),
                                (tl + 2.0 * t + tr) - (bl + 2.0 * b + br)) * 0.125;
               float lap = (4.0 * (l + r + t + b) + (tl + tr + bl + br) - 20.0 * h) / 6.0;
+
+              // Everything below is the water, and the water only exists where
+              // the band is still wet. Held at full strength while the band is
+              // there at all, so the trail keeps its shape and then goes.
+              float band = smoothstep(0.0, 0.3, texture2D(uState, vUv).z);
+              grad *= band; lap *= band;
 
               // Refraction: the tilt of the surface drags what lies under it.
               // Cells are square on screen, so the horizontal half of the
@@ -574,6 +601,7 @@
         gl.uniform2f(p.u.prevPoint, x0, y0);
         gl.uniform2f(p.u.point, x1, y1);
         gl.uniform1f(p.u.radius, CFG.RADIUS);
+        gl.uniform1f(p.u.trail, CFG.TRAIL);
         gl.uniform1f(p.u.depth, CFG.PRESS);
         gl.uniform1f(p.u.grip, CFG.GRIP);
         gl.uniform1i(p.u.uState, state.read.attach(0));
@@ -587,13 +615,14 @@
            machine. The cap is there so a backgrounded tab cannot come back to
            a thousand steps at once. */
         const h = 1 / CFG.STEP_HZ;
-        carry = Math.min(carry + dt, 16 * h);
+        carry = Math.min(carry + dt, 24 * h);
         const s = progs.step;
         s.bind();
         gl.uniform2f(s.u.texelSize, texel[0], texel[1]);
         gl.uniform1f(s.u.c2, CFG.C2);
         gl.uniform1f(s.u.damping, CFG.DAMPING);
-        gl.uniform1f(s.u.edge, CFG.EDGE);
+        gl.uniform1f(s.u.confine, CFG.CONFINE);
+        gl.uniform1f(s.u.decay, CFG.TRAIL_DECAY);
         while (carry >= h) {
           carry -= h;
           gl.uniform1i(s.u.uState, state.read.attach(0));
