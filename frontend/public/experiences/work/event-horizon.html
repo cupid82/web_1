@@ -25,6 +25,18 @@
   .kicker { display:flex; align-items:center; gap:0.8rem; font-size:0.72rem; font-weight:500; letter-spacing:0.36em; text-transform:uppercase; color:var(--gold); margin-bottom:1.4rem; }
   h1 { margin:0; font-family:'Playfair Display',Georgia,serif; font-weight:500; font-style:italic; font-size:clamp(2.6rem,7vw,5rem); line-height:1; letter-spacing:0.01em; color:#f8f4ec; }
   .note { margin-top:1.6rem; font-size:0.9rem; letter-spacing:0.02em; color:rgba(245,245,240,0.45); }
+
+  /* Bottom CTA — through to the modes */
+  .to-modes { position:fixed; left:50%; bottom:2.2rem; transform:translateX(-50%); z-index:50;
+    display:inline-flex; align-items:center; gap:0.7rem;
+    padding:0.85rem 1.7rem; border-radius:999px;
+    border:1px solid rgba(233,207,160,0.32); background:rgba(0,0,0,0.4);
+    color:rgba(245,245,240,0.82); font-size:0.7rem; font-weight:500;
+    letter-spacing:0.24em; text-transform:uppercase;
+    transition:color .4s ease, border-color .4s ease, background .4s ease; }
+  .to-modes:hover { color:#0d0b08; border-color:var(--gold); background:var(--gold); }
+  .to-modes .arrow { transition:transform .4s cubic-bezier(.2,.7,.2,1); }
+  .to-modes:hover .arrow { transform:translateX(5px); }
 </style>
 </head>
 <body>
@@ -38,5 +50,7 @@
     <h1>Event Horizon</h1>
     <p class="note">More coming soon.</p>
   </main>
+
+  <a class="to-modes" href="./event-horizon-modes.html">Enter the modes <span class="arrow">→</span></a>
 </body>
 </html>
