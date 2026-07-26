@@ -62,6 +62,21 @@
   h1 .ltr { display:inline-block; will-change:transform; }
   .lede { margin:1.9rem 0 0; font-size:0.94rem; letter-spacing:0.02em; color:var(--dim); max-width:34ch; }
 
+  /* Ring cursor. The water keeps a dent under the pointer, so the ring is
+     there to frame it — it sits exactly on the pointer rather than trailing
+     it, or the two would come apart on a fast move. The native cursor is
+     only hidden once the script has the ring running. */
+  /* Registered so it can be transitioned — the transform itself cannot be,
+     since it carries the pointer position and would lag behind the mouse. */
+  @property --s { syntax:'<number>'; inherits:false; initial-value:1; }
+  body.has-ring, body.has-ring a, body.has-ring button { cursor:none; }
+  #ring { position:fixed; top:0; left:0; width:34px; height:34px; margin:-17px 0 0 -17px;
+    border:1px solid var(--fg); border-radius:50%; z-index:70; pointer-events:none;
+    opacity:0; --s:1; transform:translate(-100px,-100px) scale(var(--s));
+    transition:opacity .35s ease, border-color .6s ease, --s .25s ease; }
+  #ring.is-on { opacity:0.55; }
+  #ring.is-over { --s:1.7; opacity:0.85; }
+
   [data-anim] { opacity:0; }
   .no-gsap [data-anim] { opacity:1; }
   @media (prefers-reduced-motion: reduce) { [data-anim] { opacity:1; } }
@@ -71,6 +86,7 @@
 <body class="t-water">
   <canvas id="water"></canvas>
   <canvas id="ink"></canvas>
+  <div id="ring" aria-hidden="true"></div>
 
   <div class="modes" role="tablist" aria-label="Trail mode">
     <button class="mode-btn is-active" data-mode="water" role="tab" aria-selected="true">Moonlit Water</button>
@@ -462,10 +478,10 @@
          numbers; they are quoted at REF_ROWS and scaled from there. On a
          live ripple the slope runs about 0.05 per cell. */
       REF_ROWS: 448,
-      REFRACT: 0.26,      // how far a slope drags what is underneath
-      CAUSTIC: 9.0,       // brightening where the curvature gathers light
+      REFRACT: 0.17,      // how far a slope drags what is underneath
+      CAUSTIC: 6.0,       // brightening where the curvature gathers light
       SLOPE: 12.0,        // slope → surface normal, for the glint
-      GLINT: 0.28,
+      GLINT: 0.18,
     };
     let kit = null, progs = null, state = null, texel = [0, 0], carry = 0;
 
@@ -817,7 +833,10 @@
     if (active) { active.stop(); canvases[active.name].style.display = 'none'; }
     active = instances[name];
     canvases[name].style.display = 'block';
-    document.body.className = 't-' + name;   // Water is a light page, Ink a dark one
+    // Water is a light page, Ink a dark one. Only the theme class is touched —
+    // assigning className outright would take the ring cursor's class with it.
+    document.body.classList.toggle('t-water', name === 'water');
+    document.body.classList.toggle('t-ink', name === 'ink');
     active.start();
     buttons.forEach(b => {
       const on = b.dataset.mode === name;
@@ -827,6 +846,33 @@
   }
   buttons.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
   setMode('water');
+})();
+
+
+/* ============================================================
+   THE RING CURSOR
+   ============================================================ */
+(() => {
+  // Nothing to point with, nothing to draw. The class is what hides the
+  // native cursor, so it is only added once the ring is actually running.
+  if (matchMedia('(pointer: coarse)').matches) return;
+  const ring = document.getElementById('ring');
+  document.body.classList.add('has-ring');
+
+  addEventListener('mousemove', e => {
+    ring.style.transform = `translate(${e.clientX}px, ${e.clientY}px) scale(var(--s))`;
+    ring.classList.add('is-on');
+  });
+  // mouseleave on the document, not mouseout on the window: mouseout bubbles
+  // out of every element the pointer crosses, which blinks the ring off in
+  // the middle of the page.
+  document.addEventListener('mouseleave', () => ring.classList.remove('is-on'));
+
+  // Opens up over anything clickable, so the ring reads as the pointer.
+  for (const el of document.querySelectorAll('a, button')) {
+    el.addEventListener('mouseenter', () => ring.classList.add('is-over'));
+    el.addEventListener('mouseleave', () => ring.classList.remove('is-over'));
+  }
 })();
 
 
