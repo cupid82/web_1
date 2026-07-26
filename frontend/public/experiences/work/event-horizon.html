@@ -26,17 +26,25 @@
   h1 { margin:0; font-family:'Playfair Display',Georgia,serif; font-weight:500; font-style:italic; font-size:clamp(2.6rem,7vw,5rem); line-height:1; letter-spacing:0.01em; color:#f8f4ec; }
   .note { margin-top:1.6rem; font-size:0.9rem; letter-spacing:0.02em; color:rgba(245,245,240,0.45); }
 
-  /* Bottom CTA — through to the modes */
-  .to-modes { position:fixed; left:50%; bottom:2.2rem; transform:translateX(-50%); z-index:50;
-    display:inline-flex; align-items:center; gap:0.7rem;
-    padding:0.85rem 1.7rem; border-radius:999px;
-    border:1px solid rgba(233,207,160,0.32); background:rgba(0,0,0,0.4);
-    color:rgba(245,245,240,0.82); font-size:0.7rem; font-weight:500;
-    letter-spacing:0.24em; text-transform:uppercase;
-    transition:color .4s ease, border-color .4s ease, background .4s ease; }
-  .to-modes:hover { color:#0d0b08; border-color:var(--gold); background:var(--gold); }
-  .to-modes .arrow { transition:transform .4s cubic-bezier(.2,.7,.2,1); }
-  .to-modes:hover .arrow { transform:translateX(5px); }
+  /* Modes — bare text down the left, vertically centred */
+  .modes { position:fixed; left:clamp(1.6rem,4.5vw,3.4rem); top:50%; transform:translateY(-50%); z-index:50;
+    display:flex; flex-direction:column; align-items:flex-start; gap:1.15rem; }
+  .modes a, .modes span { display:block; transform-origin:left center;
+    font-size:1.02rem; font-weight:400; letter-spacing:0.16em; text-transform:uppercase; line-height:1.2;
+    color:rgba(245,245,240,0.4);
+    transition:transform .45s cubic-bezier(.2,.7,.2,1), color .35s ease, letter-spacing .45s cubic-bezier(.2,.7,.2,1); }
+  .modes a:hover, .modes a:focus-visible { transform:scale(1.16) translateX(9px);
+    letter-spacing:0.2em; color:var(--gold); outline:none; }
+  .modes a:active { transform:scale(1.1) translateX(6px); }
+  .modes .locked { color:rgba(245,245,240,0.2); cursor:default; }
+
+  @media (max-width: 900px) {
+    main { min-height:auto; padding:7.5rem 2rem 0; }
+    .modes { position:static; transform:none; flex-direction:row; flex-wrap:wrap; justify-content:center;
+      gap:0.9rem 1.7rem; padding:3rem 2rem 3.6rem; }
+    .modes a, .modes span { font-size:0.86rem; transform-origin:center center; }
+    .modes a:hover, .modes a:focus-visible { transform:scale(1.14); }
+  }
 </style>
 </head>
 <body>
@@ -51,6 +59,12 @@
     <p class="note">More coming soon.</p>
   </main>
 
-  <a class="to-modes" href="./event-horizon-modes.html">Enter the modes <span class="arrow">→</span></a>
+  <aside class="modes">
+    <a href="./event-horizon-modes.html?mode=void">Void</a>
+    <a href="./event-horizon-modes.html?mode=accretion">Accretion</a>
+    <a href="./event-horizon-modes.html?mode=redshift">Redshift</a>
+    <a href="./event-horizon-modes.html?mode=hawking">Hawking</a>
+    <span class="locked">Subscription</span>
+  </aside>
 </body>
 </html>

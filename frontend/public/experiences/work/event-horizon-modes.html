@@ -248,9 +248,10 @@
     });
   });
 
-  specs.innerHTML = MODES.void.specs
-    .map(([label, value]) => `<div class="spec"><b>${label}</b><span>${value}</span></div>`)
-    .join('');
+  // Open on whichever mode sent us here.
+  const requested = new URLSearchParams(location.search).get('mode');
+  const start = MODES[requested] ? requested : 'void';
+  apply(start, document.querySelector(`.mode[data-mode="${start}"]`));
 </script>
 </body>
 </html>
