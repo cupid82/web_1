@@ -44,50 +44,11 @@
   .back .arrow { transition:transform .4s cubic-bezier(.2,.7,.2,1); }
   .back:hover .arrow { transform:translateX(-5px); }
 
-  main { position:relative; z-index:1; max-width:1440px; margin:0 auto; min-height:calc(100vh - 5.9rem);
-    padding:clamp(2rem,5vh,3.6rem) clamp(1.4rem,4vw,3.2rem) 3rem;
-    display:grid; grid-template-columns:minmax(0,286px) minmax(0,1fr); gap:clamp(2rem,5vw,4.4rem); align-items:center; }
-
-  /* ---- Left rail ---- */
-  .rail-label { font-size:0.66rem; font-weight:500; letter-spacing:0.32em; text-transform:uppercase;
-    color:rgba(245,245,240,0.34); padding-left:0.15rem; margin-bottom:1.1rem; }
-  .rail ul { list-style:none; display:flex; flex-direction:column; gap:0.7rem; }
-  .rail li { position:relative; }
-
-  .mode { position:relative; width:100%; display:grid; grid-template-columns:auto 1fr; column-gap:0.9rem;
-    align-items:baseline; text-align:left; cursor:pointer;
-    padding:0.95rem 1.1rem; border:1px solid var(--line); border-radius:12px;
-    background:rgba(245,245,240,0.035); color:var(--ivory); font-family:'Inter',sans-serif;
-    transform-origin:left center;
-    transition:transform .45s cubic-bezier(.2,.7,.2,1), box-shadow .45s cubic-bezier(.2,.7,.2,1),
-               border-color .35s ease, background .35s ease; }
-  .mode .idx { grid-row:1 / span 2; font-size:0.62rem; font-weight:600; letter-spacing:0.14em;
-    color:rgba(245,245,240,0.3); font-variant-numeric:tabular-nums; transition:color .35s ease; }
-  .mode .name { font-size:0.95rem; font-weight:400; letter-spacing:0.02em; line-height:1.3; }
-  .mode .hint { font-size:0.68rem; letter-spacing:0.1em; text-transform:uppercase;
-    color:rgba(245,245,240,0.34); line-height:1.9; }
-
-  /* Pop out and zoom on hover — the four live modes only. */
-  .mode:not(.is-locked):hover,
-  .mode:not(.is-locked):focus-visible { transform:scale(1.07) translateX(12px);
-    border-color:var(--accent); background:rgba(245,245,240,0.07);
-    box-shadow:0 20px 44px rgba(0,0,0,0.55); outline:none; z-index:3; }
-  .mode:not(.is-locked):hover .idx,
-  .mode:not(.is-locked):focus-visible .idx { color:var(--accent); }
-  .mode:not(.is-locked):active { transform:scale(1.03) translateX(8px); }
-
-  .mode.is-on { border-color:var(--accent); background:rgba(245,245,240,0.075); }
-  .mode.is-on .idx { color:var(--accent); }
-  .mode.is-on::before { content:''; position:absolute; left:-1px; top:14%; bottom:14%; width:2px;
-    border-radius:2px; background:var(--accent); }
-
-  /* Subscription — present, but inert */
-  .mode.is-locked { cursor:not-allowed; background:transparent; border-style:dashed;
-    border-color:rgba(245,245,240,0.13); color:rgba(245,245,240,0.4); }
-  .mode.is-locked .hint { color:rgba(245,245,240,0.22); }
+  main { position:relative; z-index:1; max-width:1200px; margin:0 auto; min-height:calc(100vh - 5.9rem);
+    padding:clamp(2rem,5vh,3.6rem) clamp(1.4rem,4vw,3.2rem) 3rem; display:flex; align-items:center; }
 
   /* ---- Stage ---- */
-  .stage { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,420px);
+  .stage { flex:1; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,420px);
     gap:clamp(2rem,4vw,3.4rem); align-items:center; }
 
   .copy { display:flex; flex-direction:column; gap:1.15rem; }
@@ -105,7 +66,7 @@
     color:rgba(245,245,240,0.36); }
   .spec span { font-size:0.86rem; color:var(--ivory); font-variant-numeric:tabular-nums; }
 
-  /* Fade the copy back in whenever a mode is picked */
+  /* Fade the copy in on arrival */
   .copy.in > * { animation:rise .55s cubic-bezier(.2,.7,.2,1) both; }
   .copy.in > *:nth-child(2) { animation-delay:.05s; }
   .copy.in > *:nth-child(3) { animation-delay:.1s; }
@@ -131,13 +92,8 @@
   }
 
   @media (max-width: 1080px) {
-    main { grid-template-columns:1fr; }
     .stage { grid-template-columns:1fr; }
     .dial { max-width:380px; margin:0 auto; }
-    .rail ul { flex-direction:row; flex-wrap:wrap; }
-    .rail li { flex:1 1 190px; }
-    .mode { transform-origin:center center; }
-    .mode:not(.is-locked):hover, .mode:not(.is-locked):focus-visible { transform:scale(1.05); }
   }
 </style>
 </head>
@@ -150,17 +106,6 @@
   </nav>
 
   <main>
-    <aside class="rail">
-      <p class="rail-label">Modes</p>
-      <ul>
-        <li><button class="mode is-on" data-mode="void"><span class="idx">01</span><span class="name">Void</span><span class="hint">Still light</span></button></li>
-        <li><button class="mode" data-mode="accretion"><span class="idx">02</span><span class="name">Accretion</span><span class="hint">Infalling matter</span></button></li>
-        <li><button class="mode" data-mode="redshift"><span class="idx">03</span><span class="name">Redshift</span><span class="hint">Stretched wavelengths</span></button></li>
-        <li><button class="mode" data-mode="hawking"><span class="idx">04</span><span class="name">Hawking</span><span class="hint">Slow evaporation</span></button></li>
-        <li><button class="mode is-locked" data-mode="subscription" aria-disabled="true"><span class="idx">05</span><span class="name">Subscription</span><span class="hint">Locked</span></button></li>
-      </ul>
-    </aside>
-
     <section class="stage">
       <div class="copy in" id="copy">
         <div class="kicker" id="kicker">Singularity · The Void</div>
@@ -214,44 +159,18 @@
     }
   };
 
-  const root = document.documentElement;
-  const copy = document.getElementById('copy');
-  const kicker = document.getElementById('kicker');
-  const title = document.getElementById('title');
-  const desc = document.getElementById('desc');
-  const specs = document.getElementById('specs');
-  const buttons = document.querySelectorAll('.mode');
-
-  function apply(key, button) {
-    const mode = MODES[key];
-    root.dataset.theme = key;
-    kicker.textContent = mode.kicker;
-    title.textContent = mode.title;
-    desc.textContent = mode.desc;
-    specs.innerHTML = mode.specs
-      .map(([label, value]) => `<div class="spec"><b>${label}</b><span>${value}</span></div>`)
-      .join('');
-
-    buttons.forEach(b => b.classList.toggle('is-on', b === button));
-
-    // Restart the entrance animation on the freshly swapped copy.
-    copy.classList.remove('in');
-    void copy.offsetWidth;
-    copy.classList.add('in');
-  }
-
-  buttons.forEach(button => {
-    button.addEventListener('click', () => {
-      const key = button.dataset.mode;
-      if (!MODES[key]) return; // Subscription is deliberately inert.
-      apply(key, button);
-    });
-  });
-
-  // Open on whichever mode sent us here.
+  // The mode is chosen back on Event Horizon; this page only dresses itself for it.
   const requested = new URLSearchParams(location.search).get('mode');
-  const start = MODES[requested] ? requested : 'void';
-  apply(start, document.querySelector(`.mode[data-mode="${start}"]`));
+  const key = MODES[requested] ? requested : 'void';
+  const mode = MODES[key];
+
+  document.documentElement.dataset.theme = key;
+  document.getElementById('kicker').textContent = mode.kicker;
+  document.getElementById('title').textContent = mode.title;
+  document.getElementById('desc').textContent = mode.desc;
+  document.getElementById('specs').innerHTML = mode.specs
+    .map(([label, value]) => `<div class="spec"><b>${label}</b><span>${value}</span></div>`)
+    .join('');
 </script>
 </body>
 </html>
