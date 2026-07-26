@@ -9,6 +9,9 @@ node_modules/
 dist/
 build/
 
+# Wrangler's local cache (created by "wrangler dev")
+.wrangler/
+
 # Logs
 *.log
 npm-debug.log*

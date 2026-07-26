@@ -1,0 +1,19 @@
+{
+  // Deploys this repo to Cloudflare Workers as the "web1" Worker.
+  //
+  // Two parts ship together:
+  //   * assets  -> the built frontend (frontend/dist), produced by "npm run build"
+  //   * main    -> a small Worker that answers the /api routes
+  //
+  // Requests that match a built file are served straight from assets; anything
+  // else falls through to the Worker.
+  "name": "web1",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-07-26",
+  "assets": {
+    // Vite's build output. This folder is gitignored, so Cloudflare has to run
+    // the build itself — see the "build" script in the root package.json.
+    "directory": "frontend/dist",
+    "binding": "ASSETS"
+  }
+}
