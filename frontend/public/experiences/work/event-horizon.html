@@ -26,13 +26,21 @@
   h1 { margin:0; font-family:'Playfair Display',Georgia,serif; font-weight:500; font-style:italic; font-size:clamp(2.6rem,7vw,5rem); line-height:1; letter-spacing:0.01em; color:#f8f4ec; }
   .note { margin-top:1.6rem; font-size:0.9rem; letter-spacing:0.02em; color:rgba(245,245,240,0.45); }
 
-  /* Modes — bare text down the left, vertically centred */
+  /* Modes — bare text down the left, swelling through a shallow arc */
   .modes { position:fixed; left:clamp(1.2rem,2.4vw,2.2rem); top:50%; transform:translateY(-50%); z-index:50;
-    display:flex; flex-direction:column; align-items:flex-start; gap:1.15rem; }
+    display:flex; flex-direction:column; align-items:flex-start; gap:0.72rem; }
   .modes a, .modes span { display:block; transform-origin:left center;
-    font-size:1.02rem; font-weight:400; letter-spacing:0.16em; text-transform:uppercase; line-height:1.2;
+    font-weight:400; letter-spacing:0.16em; text-transform:uppercase; line-height:1.2;
     color:rgba(245,245,240,0.4);
     transition:transform .45s cubic-bezier(.2,.7,.2,1), color .35s ease, letter-spacing .45s cubic-bezier(.2,.7,.2,1); }
+
+  /* Ends sit small and tucked in, the middle rides out furthest */
+  .modes .tier-1 { font-size:1.12rem; margin-left:0; }
+  .modes .tier-2 { font-size:1.34rem; margin-left:0.62rem; }
+  .modes .tier-3 { font-size:1.56rem; margin-left:1.05rem; }
+
+  .modes .rule { align-self:stretch; height:1px;
+    background:linear-gradient(90deg,rgba(245,245,240,0.18),rgba(245,245,240,0.02)); }
   .modes a:hover, .modes a:focus-visible { transform:scale(1.16) translateX(9px);
     letter-spacing:0.2em; color:var(--gold); outline:none; }
   .modes a:active { transform:scale(1.1) translateX(6px); }
@@ -40,9 +48,12 @@
 
   /* The rail stays on the wall at every width — the hero just steps clear of it. */
   @media (max-width: 900px) {
-    .modes { gap:0.95rem; }
-    .modes a, .modes span { font-size:0.82rem; letter-spacing:0.12em; }
-    main { padding:2rem 1.6rem 2rem clamp(9.5rem,27vw,11rem); }
+    .modes { gap:0.58rem; }
+    .modes a, .modes span { letter-spacing:0.12em; }
+    .modes .tier-1 { font-size:0.92rem; }
+    .modes .tier-2 { font-size:1.06rem; margin-left:0.45rem; }
+    .modes .tier-3 { font-size:1.2rem; margin-left:0.78rem; }
+    main { padding:2rem 1.5rem 2rem clamp(11.5rem,30vw,13rem); }
   }
 </style>
 </head>
@@ -59,11 +70,15 @@
   </main>
 
   <aside class="modes">
-    <a href="./event-horizon-modes.html?mode=void">Void</a>
-    <a href="./event-horizon-modes.html?mode=accretion">Accretion</a>
-    <a href="./event-horizon-modes.html?mode=redshift">Redshift</a>
-    <a href="./event-horizon-modes.html?mode=hawking">Hawking</a>
-    <span class="locked">Subscription</span>
+    <a class="tier-1" href="./event-horizon-modes.html?mode=void">Void</a>
+    <i class="rule" aria-hidden="true"></i>
+    <a class="tier-2" href="./event-horizon-modes.html?mode=accretion">Accretion</a>
+    <i class="rule" aria-hidden="true"></i>
+    <a class="tier-3" href="./event-horizon-modes.html?mode=redshift">Redshift</a>
+    <i class="rule" aria-hidden="true"></i>
+    <a class="tier-2" href="./event-horizon-modes.html?mode=hawking">Hawking</a>
+    <i class="rule" aria-hidden="true"></i>
+    <span class="tier-1 locked">Subscription</span>
   </aside>
 </body>
 </html>
