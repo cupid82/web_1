@@ -96,9 +96,12 @@ a { color: #f0abfc; text-decoration: none; } a:hover { color: #fff; }
     <div style="position:absolute;inset:0;display:flex;align-items:center">
       <div data-sx="track" style="display:flex;gap:4.5vw;padding-left:32vw;align-items:center;will-change:transform">
         <sc-for list="{{ cards }}" as="card" hint-placeholder-count="4">
-          <div data-sx="card" style="flex:0 0 auto;width:min(82vw,1280px);will-change:transform">
-            <a class="wk-frame" href="{{ card.href }}" style="display:block;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:20px;box-shadow:0 34px 90px rgba(0,0,0,0.6);cursor:pointer">
-              <div data-sx="cardImg" style="position:absolute;inset:-8%;will-change:transform;pointer-events:none">
+          <div data-sx="card" style="flex:0 0 auto;width:min(82vw,{{ card.frameW }});will-change:transform">
+            <a class="wk-frame" href="{{ card.href }}" style="display:block;aspect-ratio:{{ card.ar }};position:relative;overflow:hidden;border-radius:20px;box-shadow:0 34px 90px rgba(0,0,0,0.6);cursor:pointer">
+              <!-- inset:0, not the old -8% overscan: the frame now matches each
+                   JPEG's own ratio, so a bleed would crop 8% off every edge of
+                   artwork that is composed right up to its borders. -->
+              <div data-sx="cardImg" style="position:absolute;inset:0;pointer-events:none">
                 <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ card.slotId }}" shape="rect" src="{{ card.src }}" placeholder="{{ card.placeholder }}" hint-size="100%,100%"></x-import>
               </div>
               <div class="wk-scrim"></div>
@@ -505,7 +508,7 @@ class Component extends DCLogic {
     });
 
     // Continuous per-card depth + float (runs every frame so idle cards still breathe)
-    const cards = qa('card'), imgs = qa('cardImg');
+    const cards = qa('card');
     // Staggered fade-in: as the section scrolls into view each card eases up
     // from below, unblurs and fades on — one after another (i * stagger).
     const reveal = { v: 0 };
@@ -525,14 +528,16 @@ class Component extends DCLogic {
         const ecr = cr * cr * (3 - 2 * cr);              // smoothstep per-card reveal
         gsap.set(c, {
           transformPerspective: 1400,
-          rotateY: gsap.utils.clamp(-40, 40, d * 38),
-          z: -ad * 260,
-          scale: (1 - Math.min(0.22, ad * 0.16)) * (0.94 + 0.06 * ecr),
-          opacity: gsap.utils.clamp(0, 1, 1 - Math.pow(ad, 1.6) * 0.62) * ecr,
+          rotateY: gsap.utils.clamp(-18, 18, d * 16),
+          z: -ad * 140,
+          scale: (1 - Math.min(0.12, ad * 0.09)) * (0.97 + 0.03 * ecr),
+          opacity: gsap.utils.clamp(0, 1, 1 - Math.pow(ad, 1.6) * 0.30) * ecr,
           y: Math.sin(now * 0.9 + i * 1.3) * 12 + (1 - ecr) * 70,
-          filter: ecr < 0.999 ? `blur(${((1 - ecr) * 12).toFixed(2)}px)` : 'none',
+          filter: ecr < 0.999 ? `blur(${((1 - ecr) * 4).toFixed(2)}px)` : 'none',
         });
-        if (imgs[i]) gsap.set(imgs[i], { x: gsap.utils.clamp(-46, 46, -d * 40), scale: 1.16 });
+        // (No inner-image x-parallax any more — it only worked by sliding the
+        // picture inside an oversized box, which meant permanently cropping the
+        // edges. The card's own rotateY/z/float carries the depth instead.)
         if (ad < nd) { nd = ad; nearest = i; }
       });
       const idx = q('workIndex');
@@ -579,11 +584,14 @@ class Component extends DCLogic {
   renderVals() {
     return {
       showGrid: this.props.showGrid ?? true,
+      // `ar` / `frameW` are each JPEG's own pixel ratio and width, so the card
+      // box IS the image's resolution: nothing is cropped and nothing is scaled
+      // up past 1:1, which is what kept these small source files sharp.
       cards: [
-        { slotId: 'work-1', src: './work-1.jpg', href: './work/higanbana.html', context: 'Spider Lilies · Requiem in White', title: 'Higanbana', placeholder: 'Drop a landscape image' },
-        { slotId: 'work-2', src: './work-2.jpg', href: './work/lumen-vale.html', context: 'Enchanted Forest · Midnight Falls', title: 'Lumen Vale', placeholder: 'Drop a landscape image' },
-        { slotId: 'work-3', src: './work-3.jpg', href: './work/celestia.html', context: 'Palace Above the Clouds', title: 'Celestia', placeholder: 'Drop a landscape image' },
-        { slotId: 'work-4', src: './work-4.jpg', href: './work/event-horizon.html', context: 'Singularity · The Void', title: 'Event Horizon', placeholder: 'Drop a landscape image' },
+        { slotId: 'work-1', src: './work-1.jpg', ar: '736/414', frameW: '736px', href: './work/higanbana.html', context: 'Spider Lilies · Requiem in White', title: 'Higanbana', placeholder: 'Drop a landscape image' },
+        { slotId: 'work-2', src: './work-2.jpg', ar: '736/414', frameW: '736px', href: './work/lumen-vale.html', context: 'Enchanted Forest · Midnight Falls', title: 'Lumen Vale', placeholder: 'Drop a landscape image' },
+        { slotId: 'work-3', src: './work-3.jpg', ar: '736/469', frameW: '736px', href: './work/celestia.html', context: 'Palace Above the Clouds', title: 'Celestia', placeholder: 'Drop a landscape image' },
+        { slotId: 'work-4', src: './work-4.jpg', ar: '720/405', frameW: '720px', href: './work/event-horizon.html', context: 'Singularity · The Void', title: 'Event Horizon', placeholder: 'Drop a landscape image' },
       ],
       backToTop: () => {
         // When this page is embedded as the site's landing (inside the React
