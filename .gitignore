@@ -21,3 +21,9 @@ Thumbs.db
 
 # Staging area for source images before they're placed into the site
 _incoming/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example
