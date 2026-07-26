@@ -1,17 +1,21 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="void">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Modes — Event Horizon</title>
+<script>
+  // Set before first paint, or the page fades in from Void's colours on arrival.
+  document.documentElement.dataset.theme = new URLSearchParams(location.search).get('mode') ?? '';
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --ivory:#f5f5f0; --muted:rgba(245,245,240,0.55); --line:rgba(245,245,240,0.1); }
-
-  /* One variable set per mode — everything downstream reads from these. */
-  :root[data-theme="void"]      { --bg:#05060b; --accent:#e9cfa0; --accent-2:#f0abfc; --core:#08070d; --spin:34s; }
+  /* Void is the base palette; the other modes override it, so an unknown
+     ?mode= lands on Void rather than on nothing. */
+  :root { --ivory:#f5f5f0; --muted:rgba(245,245,240,0.55); --line:rgba(245,245,240,0.1);
+          --bg:#05060b; --accent:#e9cfa0; --accent-2:#f0abfc; --core:#08070d; --spin:34s; }
   :root[data-theme="accretion"] { --bg:#0f0603; --accent:#ff9a3c; --accent-2:#ffd27a; --core:#140702; --spin:18s; }
   :root[data-theme="redshift"]  { --bg:#11040a; --accent:#ff5c7a; --accent-2:#b14cff; --core:#16040c; --spin:46s; }
   :root[data-theme="hawking"]   { --bg:#02090e; --accent:#5ee0d0; --accent-2:#7db8ff; --core:#020b11; --spin:26s; }
@@ -67,10 +71,10 @@
   .spec span { font-size:0.86rem; color:var(--ivory); font-variant-numeric:tabular-nums; }
 
   /* Fade the copy in on arrival */
-  .copy.in > * { animation:rise .55s cubic-bezier(.2,.7,.2,1) both; }
-  .copy.in > *:nth-child(2) { animation-delay:.05s; }
-  .copy.in > *:nth-child(3) { animation-delay:.1s; }
-  .copy.in > *:nth-child(4) { animation-delay:.15s; }
+  .copy > * { animation:rise .55s cubic-bezier(.2,.7,.2,1) both; }
+  .copy > *:nth-child(2) { animation-delay:.05s; }
+  .copy > *:nth-child(3) { animation-delay:.1s; }
+  .copy > *:nth-child(4) { animation-delay:.15s; }
   @keyframes rise { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
 
   .dial { width:100%; }
@@ -88,7 +92,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .ring-spin { animation:none; }
-    .copy.in > * { animation:none; }
+    .copy > * { animation:none; }
   }
 
   @media (max-width: 1080px) {
@@ -107,7 +111,7 @@
 
   <main>
     <section class="stage">
-      <div class="copy in" id="copy">
+      <div class="copy">
         <div class="kicker" id="kicker">Singularity · The Void</div>
         <h1 id="title">Event Horizon</h1>
         <p class="desc" id="desc">The last surface where light still has a choice. Cross it and every direction points inward — the geometry itself decides where you go next.</p>
@@ -159,12 +163,10 @@
     }
   };
 
-  // The mode is chosen back on Event Horizon; this page only dresses itself for it.
-  const requested = new URLSearchParams(location.search).get('mode');
-  const key = MODES[requested] ? requested : 'void';
-  const mode = MODES[key];
+  // The mode is chosen back on Event Horizon; the palette is already on <html>
+  // from the head, so this only fills in the words.
+  const mode = MODES[new URLSearchParams(location.search).get('mode')] ?? MODES.void;
 
-  document.documentElement.dataset.theme = key;
   document.getElementById('kicker').textContent = mode.kicker;
   document.getElementById('title').textContent = mode.title;
   document.getElementById('desc').textContent = mode.desc;
