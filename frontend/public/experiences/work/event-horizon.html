@@ -34,7 +34,7 @@
     font-weight:500; letter-spacing:0.17em; text-transform:uppercase; line-height:1.2;
     color:rgba(245,245,240,0.58);
     /* White wipe, held solid across the word and dissolving through the tail padding */
-    background-image:linear-gradient(90deg,#fff 0%,#fff 70%,rgba(255,255,255,0) 100%);
+    background-image:linear-gradient(90deg,rgba(255,255,255,0.72) 0%,rgba(255,255,255,0.72) 70%,rgba(255,255,255,0) 100%);
     background-repeat:no-repeat; background-position:left center; background-size:0% 100%;
     transition:background-size .5s cubic-bezier(.2,.7,.2,1), transform .45s cubic-bezier(.2,.7,.2,1),
                color .24s ease; }
@@ -49,7 +49,6 @@
   .modes a:hover, .modes a:focus-visible { background-size:100% 100%; color:#0a0908;
     transform:scale(1.16) translateX(9px); outline:none; }
   .modes a:active { transform:scale(1.1) translateX(6px); }
-  .modes .locked { color:rgba(245,245,240,0.26); cursor:default; }
 
   /* The rail stays on the wall at every width; the title holds the centre
      until it shrinks enough to need the room. */
@@ -87,7 +86,7 @@
     <i class="rule" aria-hidden="true"></i>
     <a class="tier-2" href="./event-horizon-modes.html?mode=hawking">Hawking</a>
     <i class="rule" aria-hidden="true"></i>
-    <span class="tier-1 locked">Subscription</span>
+    <a class="tier-1" href="./event-horizon-subscription.html">Subscription</a>
   </aside>
 </body>
 </html>
