@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <style>
-  :root { --ivory:#f5f5f0; --violet:#f0abfc; --gold:#e9cfa0; --muted:rgba(245,245,240,0.55);
+  :root { --ivory:#f5f5f0; --signal:#ff4d1f; --gold:#e9cfa0; --muted:rgba(245,245,240,0.55);
           --line:rgba(245,245,240,0.11); --faint:rgba(245,245,240,0.36); }
   * { box-sizing: border-box; }
   body { margin:0; min-height:100vh; background:#000; color:var(--ivory); font-family:'Inter',system-ui,sans-serif; font-weight:300; line-height:1.7; -webkit-font-smoothing:antialiased; }
-  a { color:var(--violet); text-decoration:none; }
+  a { color:var(--signal); text-decoration:none; }
   a:hover { color:#fff; }
 
   nav { position:fixed; top:0; left:0; right:0; z-index:50; display:flex; align-items:center; justify-content:space-between; padding:1.4rem 2.2rem; mix-blend-mode:difference; }
@@ -32,7 +32,7 @@
     right:-19vw; bottom:-22vh; opacity:0.42; }
   .dial circle, .dial line { fill:none; stroke:var(--line); stroke-width:1; }
   .dial .ticks { stroke:var(--gold); stroke-width:8; stroke-dasharray:1.4 13.3; opacity:0.26; }
-  .dial .spin { stroke:rgba(240,171,252,0.28); stroke-dasharray:24 16; transform-origin:160px 160px;
+  .dial .spin { stroke:rgba(255,77,31,0.28); stroke-dasharray:24 16; transform-origin:160px 160px;
     animation:spin 46s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
 
@@ -256,14 +256,14 @@
                 'Priority render queue', 'Project history, 30 days', 'No W.1 watermark', 'Email support within a day']
     },
     ultimate: {
-      name: 'Ultimate', monthly: 3999, badge: 'Most chosen', accent: '#f0abfc',
+      name: 'Ultimate', monthly: 3999, badge: 'Most chosen', accent: '#ff9a3c',
       blurb: 'The whole instrument, with your team inside it. Everything in Pro, plus the collaboration and engine work that studios ask for first.',
       unlocks: ['Everything in Pro', 'Real-time collaboration, 5 seats', 'Motion and physics engine', '8K export and image sequences',
                 'Private asset library', 'Brand kits and shared presets', 'Scheduled and batch renders', 'Version history without limit',
                 'API access, 50k calls a month', 'Audience analytics', 'Dedicated support channel']
     },
     singularity: {
-      name: 'Singularity', monthly: 9999, accent: '#ff9a3c',
+      name: 'Singularity', monthly: 9999, accent: '#ff4d1f',
       blurb: 'No outer edge. Built around one studio in particular, with the render path and the mode engineering shaped to your work.',
       unlocks: ['Everything in Ultimate', 'Unlimited seats', 'Private cloud or on-prem render', 'Bespoke mode engineering',
                 'Named solutions engineer', 'Unlimited API calls', 'SSO and SCIM provisioning', 'Audit log and role controls',

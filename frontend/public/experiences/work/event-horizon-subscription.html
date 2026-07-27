@@ -8,11 +8,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --ivory:#f5f5f0; --violet:#f0abfc; --gold:#e9cfa0; --muted:rgba(245,245,240,0.55);
+  :root { --ivory:#f5f5f0; --signal:#ff4d1f; --gold:#e9cfa0; --muted:rgba(245,245,240,0.55);
           --line:rgba(245,245,240,0.11); }
   * { box-sizing: border-box; }
   body { margin:0; min-height:100vh; background:#000; color:var(--ivory); font-family:'Inter',system-ui,sans-serif; font-weight:300; line-height:1.7; -webkit-font-smoothing:antialiased; }
-  a { color:var(--violet); text-decoration:none; }
+  a { color:var(--signal); text-decoration:none; }
   a:hover { color:#fff; }
 
   nav { position:fixed; top:0; left:0; right:0; z-index:50; display:flex; align-items:center; justify-content:space-between; padding:1.4rem 2.2rem; mix-blend-mode:difference; }
@@ -33,7 +33,7 @@
     right:clamp(-6rem,-2vw,0rem); top:clamp(3rem,9vh,6rem); opacity:0.55; }
   .dial circle, .dial line { fill:none; stroke:var(--line); stroke-width:1; }
   .dial .ticks { stroke:var(--gold); stroke-width:8; stroke-dasharray:1.4 13.3; opacity:0.3; }
-  .dial .spin { stroke:rgba(240,171,252,0.32); stroke-dasharray:24 16; transform-origin:160px 160px;
+  .dial .spin { stroke:rgba(255,77,31,0.32); stroke-dasharray:24 16; transform-origin:160px 160px;
     animation:spin 40s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
 
@@ -58,14 +58,14 @@
     transition:background .4s ease; }
   .plan:hover { background:rgba(245,245,240,0.022); }
   /* Each tier carries one accent, taken from the Event Horizon mode palettes:
-     hawking teal, void gold, violet, accretion orange — cold at the bottom of
+     hawking teal, void gold, accretion amber, signal vermilion — cold at the bottom of
      the ladder, hottest at the top. */
   /* The free tier is deliberately the coolest and least saturated — it should
      not out-shout the tiers above it. */
   .plan.t1 { --accent:#8ea9b8; --tint:rgba(142,169,184,0.04); --tint-2:rgba(142,169,184,0.07); --edge:rgba(142,169,184,0.4); }
   .plan.t2 { --accent:#e9cfa0; --tint:rgba(233,207,160,0.05); --tint-2:rgba(233,207,160,0.08); --edge:rgba(233,207,160,0.45); }
-  .plan.t3 { --accent:#f0abfc; --tint:rgba(240,171,252,0.06); --tint-2:rgba(240,171,252,0.09); --edge:rgba(240,171,252,0.45); }
-  .plan.t4 { --accent:#ff9a3c; --tint:rgba(255,154,60,0.05);  --tint-2:rgba(255,154,60,0.08);  --edge:rgba(255,154,60,0.45); }
+  .plan.t3 { --accent:#ff9a3c; --tint:rgba(255,154,60,0.06); --tint-2:rgba(255,154,60,0.09); --edge:rgba(255,154,60,0.45); }
+  .plan.t4 { --accent:#ff4d1f; --tint:rgba(255,77,31,0.05);  --tint-2:rgba(255,77,31,0.08);  --edge:rgba(255,77,31,0.45); }
 
   .plan:hover { background:var(--tint); }
   .plan.featured { background:var(--tint); }

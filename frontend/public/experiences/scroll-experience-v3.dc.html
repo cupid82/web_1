@@ -10,34 +10,40 @@
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <style>
 html { scroll-behavior: auto; }
-body { margin: 0; background: #000; color: #f5f5f0; font-family: 'Inter', system-ui, sans-serif; font-weight: 300; line-height: 1.6; overflow-x: hidden; }
-a { color: #f0abfc; text-decoration: none; } a:hover { color: #fff; }
+body { margin: 0; background: #000; color: #f5f5f0; font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 300; line-height: 1.6; overflow-x: hidden; }
+a { color: #ffc9a3; text-decoration: none; } a:hover { color: #fff; }
 @keyframes shimmer { to { background-position: 200% center; } }
+/* Palette: each chapter owns one soft hue against the ink, and champagne
+   #e9cfa0 is the shared marker that runs across all of them —
+     hero    apricot #ffc9a3   ·  work    sand/rose #f3d9a8 → #ffbfae
+     ledger  sky     #a9d2f2   ·  signal  mint/aqua #93e2c1 → #8fd6e6
+     CTA     rose    #ffb2a0   ·  cursor  plain white
+   Nothing is saturated enough to shout; the structure does that instead. */
 /* Selected-work captions — premium ivory + champagne-gold, interactive on hover */
 .wk-scrim { position:absolute; inset:0; z-index:2; pointer-events:none;
   background:
-    linear-gradient(to top, rgba(6,3,12,0.62) 0%, rgba(6,3,12,0) 34%),
-    linear-gradient(to bottom, rgba(6,3,12,0.5) 0%, rgba(6,3,12,0) 26%),
-    linear-gradient(to right, rgba(6,3,12,0.34) 0%, rgba(6,3,12,0) 44%); }
+    linear-gradient(to top, rgba(8,7,6,0.62) 0%, rgba(8,7,6,0) 34%),
+    linear-gradient(to bottom, rgba(8,7,6,0.5) 0%, rgba(8,7,6,0) 26%),
+    linear-gradient(to right, rgba(8,7,6,0.34) 0%, rgba(8,7,6,0) 44%); }
 .wk-cap { position:absolute; left:clamp(1.2rem,2.6vw,2.6rem); z-index:5; pointer-events:none; }
 .wk-top { top:clamp(1.1rem,2.4vw,2.1rem); }
 .wk-bot { bottom:clamp(1.2rem,2.6vw,2.2rem); }
-.wk-ctx { display:flex; align-items:center; gap:0.7rem; font-family:'Inter',system-ui,sans-serif;
+.wk-ctx { display:flex; align-items:center; gap:0.7rem; font-family:'Space Grotesk',system-ui,sans-serif;
   font-size:clamp(0.62rem,0.9vw,0.78rem); font-weight:500; letter-spacing:0.34em; text-transform:uppercase;
   color:#e9cfa0; opacity:0.82; text-shadow:0 1px 12px rgba(0,0,0,0.55);
   transition:opacity .5s ease, letter-spacing .5s ease, color .5s ease; }
 .wk-ctx::before { content:''; width:clamp(16px,2.4vw,30px); height:1px; flex:0 0 auto;
   background:linear-gradient(90deg,#e9cfa0,rgba(233,207,160,0)); transition:width .5s cubic-bezier(.2,.7,.2,1); }
-.wk-title { margin:0; font-family:'Playfair Display',Georgia,serif; font-weight:500; font-style:italic;
+.wk-title { margin:0; font-family:'Instrument Serif',Georgia,serif; font-weight:400; font-style:italic;
   font-size:clamp(1.7rem,3.4vw,3rem); line-height:1; letter-spacing:0.01em; color:#f8f4ec;
   text-shadow:0 2px 24px rgba(0,0,0,0.62); transition:transform .55s cubic-bezier(.2,.7,.2,1); }
 .wk-line { margin-top:0.7rem; height:1.5px; width:0; border-radius:2px;
-  background:linear-gradient(90deg,#f4dca6 0%,#f0abfc 58%,rgba(240,171,252,0));
+  background:linear-gradient(90deg,#f4dca6 0%,#ffbfae 58%,rgba(255,191,174,0));
   box-shadow:0 0 14px rgba(244,220,166,0.45); transition:width .6s cubic-bezier(.2,.7,.2,1); }
 .wk-frame:hover .wk-ctx { opacity:1; letter-spacing:0.46em; color:#f6e3ba; }
 .wk-frame:hover .wk-ctx::before { width:clamp(28px,3.6vw,48px); }
@@ -51,38 +57,102 @@ a { color: #f0abfc; text-decoration: none; } a:hover { color: #fff; }
    inner container's transform every frame, which would swallow a CSS zoom. */
 .wk-frame { transition:transform .6s cubic-bezier(.2,.7,.2,1); }
 .wk-frame:hover { transform:scale(1.04) translateY(-6px); }
+
+/* ── Ledger — hairline rows that invert under the cursor ───────────────── */
+.lg-mesh { position:absolute; inset:0; pointer-events:none;
+  background-image:linear-gradient(rgba(169,210,242,0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(169,210,242,0.06) 1px, transparent 1px);
+  background-size:66px 66px;
+  -webkit-mask-image:radial-gradient(ellipse 72% 62% at 50% 50%, #000 8%, transparent 82%);
+          mask-image:radial-gradient(ellipse 72% 62% at 50% 50%, #000 8%, transparent 82%); }
+.lg-eyebrow { display:flex; align-items:center; gap:0.7rem; font-size:0.68rem; font-weight:500;
+  letter-spacing:0.34em; text-transform:uppercase; color:#e9cfa0; white-space:nowrap; }
+.lg-eyebrow::before { content:''; width:clamp(16px,3vw,42px); height:1px; flex:0 0 auto;
+  background:linear-gradient(90deg,#e9cfa0,rgba(233,207,160,0)); }
+.lg-dim { color:rgba(245,245,240,0.4); }
+.lg-dim::before { background:linear-gradient(90deg,rgba(245,245,240,0.4),rgba(245,245,240,0)); }
+.lg-row { position:relative; display:grid; grid-template-columns:clamp(2.2rem,5vw,4rem) 1fr auto;
+  align-items:center; gap:clamp(0.9rem,2.6vw,2.2rem);
+  padding:clamp(0.9rem,2.1vw,1.6rem) clamp(0.5rem,1.4vw,1.2rem);
+  border-bottom:1px solid rgba(245,245,240,0.12); overflow:hidden; will-change:transform; }
+.lg-row::before { content:''; position:absolute; inset:0; z-index:0; transform:scaleX(0); transform-origin:left;
+  background:linear-gradient(90deg,#a9d2f2 0%,#f4f7fa 62%); transition:transform .55s cubic-bezier(.2,.7,.2,1); }
+.lg-row:hover::before { transform:scaleX(1); }
+.lg-no, .lg-body, .lg-arrow { position:relative; z-index:1; }
+.lg-no { font-family:'Space Mono',ui-monospace,monospace; font-size:0.82rem; letter-spacing:0.16em;
+  color:#a9d2f2; transition:color .35s ease; }
+.lg-title { margin:0; font-family:'Instrument Serif',Georgia,serif; font-weight:400;
+  font-size:clamp(1.45rem,3.8vw,2.9rem); line-height:1.02; color:#f5f5f0; transition:color .35s ease; }
+.lg-spec { margin-top:0.42rem; font-size:0.68rem; letter-spacing:0.24em; text-transform:uppercase;
+  color:rgba(245,245,240,0.42); transition:color .35s ease; }
+.lg-arrow { font-size:1.05rem; color:rgba(245,245,240,0.32);
+  transition:color .35s ease, transform .55s cubic-bezier(.2,.7,.2,1); }
+.lg-row:hover .lg-no { color:#22506f; }
+.lg-row:hover .lg-title { color:#101a20; }
+.lg-row:hover .lg-spec { color:rgba(16,26,32,0.62); }
+.lg-row:hover .lg-arrow { color:#101a20; transform:translate(6px,-6px); }
+
+/* ── Signal — a modular panel drawn entirely in hairlines ─────────────── */
+.sg-panel { display:grid; grid-template-columns:repeat(12,1fr); gap:1px;
+  background:rgba(245,245,240,0.15); border:1px solid rgba(245,245,240,0.15); }
+.sg-cell { position:relative; background:#0c0b09; overflow:hidden; display:flex; flex-direction:column;
+  justify-content:space-between; gap:1.1rem; padding:clamp(1rem,2vw,1.7rem);
+  min-height:clamp(112px,15vh,168px); will-change:transform; }
+.sg-tag { font-family:'Space Mono',ui-monospace,monospace; font-size:0.62rem; letter-spacing:0.28em;
+  text-transform:uppercase; color:rgba(147,226,193,0.92); }
+.sg-stripe { position:absolute; top:0; right:0; pointer-events:none;
+  width:clamp(64px,9vw,130px); height:clamp(64px,9vw,130px); opacity:0.5;
+  background:repeating-linear-gradient(45deg,#93e2c1 0 5px,transparent 5px 11px); }
+.sg-word { font-family:'Archivo Black',sans-serif; text-transform:uppercase; letter-spacing:0.005em;
+  font-size:clamp(2rem,5.4vw,4.4rem); line-height:0.94; color:#f5f5f0; }
+.sg-word em { font-style:normal; color:transparent; -webkit-text-stroke:1.5px #93e2c1; }
+.sg-note { font-size:0.86rem; line-height:1.6; color:rgba(245,245,240,0.5); max-width:46ch; }
+.sg-num { font-family:'Archivo Black',sans-serif; font-size:clamp(2.2rem,5vw,3.8rem); line-height:0.9;
+  color:#f5f5f0; font-variant-numeric:tabular-nums; }
+.sg-unit { font-family:'Space Grotesk',system-ui,sans-serif; font-size:0.9rem; font-weight:400;
+  letter-spacing:0.16em; color:rgba(147,226,193,0.92); margin-left:0.4rem; }
+.sg-meters { display:flex; flex-direction:column; gap:0.75rem; }
+.sg-meter { font-family:'Space Mono',ui-monospace,monospace; font-size:0.66rem; letter-spacing:0.14em;
+  text-transform:uppercase; color:rgba(245,245,240,0.55); }
+.sg-meter span { float:right; color:#93e2c1; }
+.sg-track { margin-top:0.34rem; height:2px; background:rgba(245,245,240,0.12); }
+.sg-bar { height:100%; background:linear-gradient(90deg,#93e2c1,#8fd6e6); transform-origin:left; }
+.sg-tickwrap { overflow:hidden; width:100%; }
+.sg-tick { display:inline-flex; white-space:nowrap; will-change:transform;
+  font-family:'Space Mono',ui-monospace,monospace; font-size:0.72rem; letter-spacing:0.26em;
+  text-transform:uppercase; color:rgba(245,245,240,0.45); }
+@media (max-width:880px) { .sg-cell { grid-column:span 12 !important; grid-row:span 1 !important; } }
 </style>
 </helmet>
-<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0d0714"/><g fill="#f0abfc"><circle cx="50" cy="50" r="2.4"/><circle cx="34" cy="40" r="1.6"/><circle cx="66" cy="42" r="1.6"/><circle cx="40" cy="62" r="1.4"/><circle cx="62" cy="60" r="1.4"/><circle cx="30" cy="55" r="1"/><circle cx="72" cy="54" r="1"/><circle cx="50" cy="30" r="1.2"/></g><text x="50" y="86" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#fff">W.1</text></svg></template>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#141210"/><g fill="#e9cfa0"><circle cx="50" cy="50" r="2.4"/><circle cx="34" cy="40" r="1.6"/><circle cx="66" cy="42" r="1.6"/><circle cx="40" cy="62" r="1.4"/><circle cx="62" cy="60" r="1.4"/><circle cx="30" cy="55" r="1"/><circle cx="72" cy="54" r="1"/><circle cx="50" cy="30" r="1.2"/></g><text x="50" y="86" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#fff">W.1</text></svg></template>
 <div data-sx="root" style="background:#000">
   <nav style="position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:1.4rem 2.2rem;mix-blend-mode:difference">
-    <div style="font-family:'Playfair Display',Georgia,serif;font-size:1.3rem;font-weight:600;letter-spacing:0.06em;color:#f5f5f0">W.1</div>
+    <div style="font-family:'Instrument Serif',Georgia,serif;font-size:1.3rem;font-weight:400;letter-spacing:0.06em;color:#f5f5f0">W.1</div>
   </nav>
 
-  <section data-sx="hero" data-screen-label="Hero" style="height:100vh;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 40%, #120a1c 0%, #000 74%)">
-    <div data-sx="orb1" style="position:absolute;width:52vmin;height:52vmin;left:12%;top:8%;border-radius:50%;background:radial-gradient(circle, rgba(217,70,239,0.34) 0%, rgba(217,70,239,0) 70%);filter:blur(70px);will-change:transform"></div>
-    <div data-sx="orb2" style="position:absolute;width:60vmin;height:60vmin;right:6%;bottom:4%;border-radius:50%;background:radial-gradient(circle, rgba(124,58,237,0.38) 0%, rgba(124,58,237,0) 70%);filter:blur(80px);will-change:transform"></div>
-    <div data-sx="orb3" style="position:absolute;width:34vmin;height:34vmin;left:46%;bottom:16%;border-radius:50%;background:radial-gradient(circle, rgba(240,171,252,0.2) 0%, rgba(240,171,252,0) 70%);filter:blur(60px);will-change:transform"></div>
+  <section data-sx="hero" data-screen-label="Hero" style="height:100vh;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 40%, #1a1613 0%, #000 74%)">
+    <div data-sx="orb1" style="position:absolute;width:52vmin;height:52vmin;left:12%;top:8%;border-radius:50%;background:radial-gradient(circle, rgba(255,158,130,0.2) 0%, rgba(255,158,130,0) 70%);filter:blur(70px);will-change:transform"></div>
+    <div data-sx="orb2" style="position:absolute;width:60vmin;height:60vmin;right:6%;bottom:4%;border-radius:50%;background:radial-gradient(circle, rgba(150,190,238,0.2) 0%, rgba(150,190,238,0) 70%);filter:blur(80px);will-change:transform"></div>
+    <div data-sx="orb3" style="position:absolute;width:34vmin;height:34vmin;left:46%;bottom:16%;border-radius:50%;background:radial-gradient(circle, rgba(247,205,150,0.17) 0%, rgba(247,205,150,0) 70%);filter:blur(60px);will-change:transform"></div>
     <sc-if value="{{ showGrid }}" hint-placeholder-val="{{ true }}">
-      <div data-sx="grid" style="position:absolute;inset:-10%;background-image:linear-gradient(rgba(240,171,252,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(167,139,250,0.05) 1px, transparent 1px);background-size:72px 72px;pointer-events:none"></div>
+      <div data-sx="grid" style="position:absolute;inset:-10%;background-image:linear-gradient(rgba(255,201,163,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(233,207,160,0.05) 1px, transparent 1px);background-size:72px 72px;pointer-events:none"></div>
     </sc-if>
     <div data-sx="prismWrap" style="position:absolute;inset:0;pointer-events:none;will-change:opacity;opacity:0">
       <canvas data-sx="glassCanvas" style="width:100%;height:100%;display:block"></canvas>
     </div>
     <div data-sx="heroText" style="position:relative;text-align:center;z-index:2;pointer-events:none">
-      <div data-sx="heroKicker" style="font-size:0.72rem;letter-spacing:0.45em;text-transform:uppercase;color:rgba(240,171,252,0.75);margin-bottom:1.4rem">A studio for the few</div>
-      <h1 data-sx="heroTitle" style="font-family:'Playfair Display',Georgia,serif;font-weight:500;font-size:clamp(3.4rem,11vw,9.5rem);line-height:1.02;margin:0;letter-spacing:0.02em;perspective:800px">
-        <span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f0abfc 40%,#a78bfa 62%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">W</span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f0abfc 40%,#a78bfa 62%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">E</span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f0abfc 40%,#a78bfa 62%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">B</span><span style="display:inline-block;width:0.35em"></span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f0abfc 40%,#a78bfa 62%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">O</span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f0abfc 40%,#a78bfa 62%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">N</span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f0abfc 40%,#a78bfa 62%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">E</span>
+      <div data-sx="heroKicker" style="font-size:0.72rem;letter-spacing:0.45em;text-transform:uppercase;color:rgba(255,201,163,0.92);margin-bottom:1.4rem">A studio for the few</div>
+      <h1 data-sx="heroTitle" style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(3.4rem,11vw,9.5rem);line-height:1.02;margin:0;letter-spacing:0.02em;perspective:800px">
+        <span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f6e8cf 38%,#e9cfa0 60%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">W</span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f6e8cf 38%,#e9cfa0 60%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">E</span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f6e8cf 38%,#e9cfa0 60%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">B</span><span style="display:inline-block;width:0.35em"></span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f6e8cf 38%,#e9cfa0 60%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">O</span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f6e8cf 38%,#e9cfa0 60%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">N</span><span data-sx="ltr" style="display:inline-block;background:linear-gradient(120deg,#ffffff 0%,#f6e8cf 38%,#e9cfa0 60%,#ffffff 100%);background-size:250% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite">E</span>
       </h1>
       <div data-sx="heroSub" style="margin-top:1.6rem;font-size:1.02rem;color:rgba(245,245,240,0.6)">Digital experiences, built to move.</div>
     </div>
-    <div data-sx="heroHint" style="position:absolute;bottom:2.2rem;left:50%;transform:translateX(-50%);font-size:0.68rem;letter-spacing:0.4em;text-transform:uppercase;color:rgba(240,171,252,0.5)">Scroll</div>
+    <div data-sx="heroHint" style="position:absolute;bottom:2.2rem;left:50%;transform:translateX(-50%);font-size:0.68rem;letter-spacing:0.4em;text-transform:uppercase;color:rgba(255,201,163,0.72)">Scroll</div>
   </section>
 
-  <section id="work" data-sx="work" data-screen-label="Work carousel" style="height:100vh;position:relative;overflow:hidden;background:linear-gradient(180deg, #000 0%, #0d0714 50%, #000 100%)">
+  <section id="work" data-sx="work" data-screen-label="Work carousel" style="height:100vh;position:relative;overflow:hidden;background:linear-gradient(180deg, #000 0%, #141210 50%, #000 100%)">
     <div style="position:absolute;top:3.2rem;left:0;right:0;display:flex;align-items:baseline;justify-content:space-between;padding:0 2.4rem;z-index:3">
-      <h2 style="font-family:'Playfair Display',Georgia,serif;font-weight:500;font-size:clamp(2.4rem,5vw,4rem);line-height:1;margin:0;color:#f5f5f0">Selected work <span style="color:#d946ef">—</span></h2>
-      <div data-sx="workIndex" style="font-size:0.75rem;letter-spacing:0.3em;color:rgba(240,171,252,0.6)">01 / 04</div>
+      <h2 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(2.4rem,5vw,4rem);line-height:1;margin:0;color:#f5f5f0">Selected work <span style="color:#f3d9a8">—</span></h2>
+      <div data-sx="workIndex" style="font-size:0.75rem;letter-spacing:0.3em;color:rgba(243,217,168,0.85)">01 / 04</div>
     </div>
     <!-- No shared perspective / preserve-3d here: a shared 3D space breaks Chrome's
          hit-testing on the tilted cards (clicks only register in a thin strip, so the
@@ -110,52 +180,74 @@ a { color: #f0abfc; text-decoration: none; } a:hover { color: #fff; }
     </div>
   </section>
 
-  <section id="vision" data-sx="vision" data-screen-label="Vision (light)" style="height:100vh;position:relative;overflow:hidden;background:linear-gradient(170deg, #f6f0f8 0%, #efe9f4 100%);color:#171122;display:flex;align-items:center;justify-content:center">
-    <div data-sx="visionBig" style="position:absolute;font-family:'Playfair Display',Georgia,serif;font-weight:500;font-style:italic;font-size:clamp(5rem,18vw,16rem);color:rgba(124,58,237,0.07);white-space:nowrap;will-change:transform">Vision — Vision — Vision</div>
-    <svg data-sx="prism" viewBox="0 0 600 520" style="position:absolute;width:min(52vmin,480px);height:auto;will-change:transform">
-      <defs>
-        <linearGradient id="prismGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#d946ef"></stop>
-          <stop offset="0.5" stop-color="#8b5cf6"></stop>
-          <stop offset="1" stop-color="#f0abfc"></stop>
-        </linearGradient>
-      </defs>
-      <path d="M 300 60 L 80 460 L 520 460 Z" style="fill:none;stroke:url(#prismGrad);stroke-width:1.8"></path>
-    </svg>
-    <div data-sx="visionCopy" style="position:relative;z-index:2;text-align:center;max-width:560px;padding:0 1.5rem">
-      <h2 style="font-family:'Playfair Display',Georgia,serif;font-weight:500;font-size:2.4rem;margin:0 0 1.2rem">This isn't for <em style="font-style:italic;background:linear-gradient(120deg,#d946ef,#7c3aed);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">everyone</em>.</h2>
-      <p style="font-size:1.05rem;color:rgba(23,17,34,0.65);margin:0">That's exactly the point. Every surface here is designed to get out of your way — and stay out of it.</p>
+  <section id="ledger" data-sx="ledger" data-screen-label="Ledger" style="box-sizing:border-box;min-height:100vh;position:relative;overflow:hidden;background:#0a0908;display:flex;align-items:center;padding:clamp(4.5rem,11vh,8rem) clamp(1.2rem,4vw,3.4rem)">
+    <div class="lg-mesh"></div>
+    <div style="position:relative;z-index:2;width:100%;max-width:1240px;margin:0 auto">
+      <div data-sx="lgHead" style="display:flex;align-items:baseline;justify-content:space-between;gap:1.4rem;padding-bottom:1.1rem;border-bottom:1px solid rgba(245,245,240,0.2)">
+        <div class="lg-eyebrow">II — What we make</div>
+        <div class="lg-eyebrow lg-dim">W.1 / MMXXVI</div>
+      </div>
+      <sc-for list="{{ ledger }}" as="row" hint-placeholder-count="5">
+        <div class="lg-row" data-sx="lgRow">
+          <div class="lg-no">{{ row.no }}</div>
+          <div class="lg-body">
+            <h3 class="lg-title">{{ row.title }}</h3>
+            <div class="lg-spec">{{ row.spec }}</div>
+          </div>
+          <div class="lg-arrow">↗</div>
+        </div>
+      </sc-for>
     </div>
   </section>
 
-  <section data-sx="marquee" data-screen-label="Marquee" style="min-height:100vh;position:relative;overflow:hidden;background:#000;display:flex;flex-direction:column;justify-content:center;gap:1rem;padding:8rem 0">
-    <div data-sx="mqGlow" style="position:absolute;width:76vmin;height:76vmin;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle, rgba(124,58,237,0.24) 0%, rgba(124,58,237,0) 70%);filter:blur(80px);pointer-events:none"></div>
-    <div data-sx="mqPersp" style="perspective:900px;display:flex;flex-direction:column;gap:0.4rem">
-      <div data-sx="row1" style="overflow:hidden;padding:0.4rem 0;will-change:transform">
-        <div data-sx="row1inner" style="display:inline-flex;white-space:nowrap;font-family:'Anton',sans-serif;font-size:clamp(4.4rem,14vw,12rem);line-height:0.9;letter-spacing:0.01em;text-transform:uppercase;background:linear-gradient(90deg,#f0abfc 0%,#d946ef 30%,#8b5cf6 60%,#f0abfc 100%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 26px rgba(217,70,239,0.4));animation:shimmer 9s linear infinite">
-          <span>MOVE&nbsp;FAST&nbsp;✦&nbsp;MOVE&nbsp;FAST&nbsp;✦&nbsp;MOVE&nbsp;FAST&nbsp;✦&nbsp;</span><span>MOVE&nbsp;FAST&nbsp;✦&nbsp;MOVE&nbsp;FAST&nbsp;✦&nbsp;MOVE&nbsp;FAST&nbsp;✦&nbsp;</span>
-        </div>
+  <section id="signal" data-sx="signal" data-screen-label="Signal panel" style="box-sizing:border-box;min-height:100vh;position:relative;overflow:hidden;background:#0c0b09;display:flex;align-items:center;padding:clamp(4.5rem,11vh,8rem) clamp(1.2rem,4vw,3.4rem)">
+    <div style="position:relative;z-index:2;width:100%;max-width:1240px;margin:0 auto">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:1.4rem;margin-bottom:clamp(1.2rem,2.6vw,2.2rem)">
+        <div class="lg-eyebrow">III — Transmission</div>
+        <div class="lg-eyebrow lg-dim" data-sx="sgClock">--:--:-- UTC</div>
       </div>
-      <div style="display:flex;justify-content:center;padding:2rem 0;position:relative;z-index:2">
-        <div data-sx="reel" style="width:min(72vw,860px);height:min(46vh,440px);background:rgba(255,255,255,0.04);backdrop-filter:blur(18px);border:1px solid rgba(167,139,250,0.22);border-radius:20px;padding:1rem;box-shadow:0 30px 90px rgba(76,29,149,0.42);will-change:transform">
-          <div style="position:relative;width:100%;height:100%">
-            <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="showreel" shape="rounded" radius="12" placeholder="Drop your showreel poster / hero shot" hint-size="100%,100%"></x-import>
+      <div class="sg-panel">
+        <div class="sg-cell" data-sx="sgCell" style="grid-column:span 7;grid-row:span 2;justify-content:flex-end">
+          <div class="sg-tag">Statement / 001</div>
+          <div data-sx="sgWord" class="sg-word">Built to<br><em>move</em> first.</div>
+          <div class="sg-note">No filler frames, no decorative lag. Every surface is cut to the beat of the scroll and nothing ships that slows it down.</div>
+        </div>
+        <div class="sg-cell" data-sx="sgCell" style="grid-column:span 5">
+          <div class="sg-stripe"></div>
+          <div class="sg-tag">Studio slots · 2026</div>
+          <div><span class="sg-num" data-sx="sgCount" data-to="4" data-pad="1">00</span><span class="sg-unit">/ 12 taken</span></div>
+        </div>
+        <div class="sg-cell" data-sx="sgCell" style="grid-column:span 5">
+          <div class="sg-tag">Signal integrity</div>
+          <svg viewBox="0 0 300 72" preserveAspectRatio="none" style="width:100%;height:clamp(46px,7vh,72px);display:block">
+            <path data-sx="spark" d="M0 58 L30 50 L60 55 L90 34 L120 41 L150 22 L180 28 L210 14 L240 20 L270 8 L300 12"
+              fill="none" stroke="#93e2c1" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <div class="sg-cell" data-sx="sgCell" style="grid-column:span 4">
+          <div class="sg-tag">Telemetry</div>
+          <div class="sg-meters">
+            <div><div class="sg-meter">Frame budget <span>16ms</span></div><div class="sg-track"><div class="sg-bar" data-sx="sgBar" style="width:92%"></div></div></div>
+            <div><div class="sg-meter">Payload <span>84kb</span></div><div class="sg-track"><div class="sg-bar" data-sx="sgBar" style="width:64%"></div></div></div>
+            <div><div class="sg-meter">Patience <span>0.0s</span></div><div class="sg-track"><div class="sg-bar" data-sx="sgBar" style="width:38%"></div></div></div>
+          </div>
+        </div>
+        <div class="sg-cell" data-sx="sgCell" style="grid-column:span 8;justify-content:center;padding-left:0;padding-right:0">
+          <div class="sg-tickwrap">
+            <div class="sg-tick" data-sx="sgTicker">
+              <span>&nbsp;Lagos&nbsp;✦&nbsp;Tokyo&nbsp;✦&nbsp;Berlin&nbsp;✦&nbsp;Lisbon&nbsp;✦&nbsp;Seoul&nbsp;✦&nbsp;Oslo&nbsp;✦&nbsp;Bengaluru&nbsp;✦&nbsp;</span><span>&nbsp;Lagos&nbsp;✦&nbsp;Tokyo&nbsp;✦&nbsp;Berlin&nbsp;✦&nbsp;Lisbon&nbsp;✦&nbsp;Seoul&nbsp;✦&nbsp;Oslo&nbsp;✦&nbsp;Bengaluru&nbsp;✦&nbsp;</span>
+            </div>
           </div>
         </div>
       </div>
-      <div data-sx="row2" style="overflow:hidden;padding:0.4rem 0;will-change:transform">
-        <div data-sx="row2inner" style="display:inline-flex;white-space:nowrap;font-family:'Anton',sans-serif;font-size:clamp(4.4rem,14vw,12rem);line-height:0.9;letter-spacing:0.01em;text-transform:uppercase;color:transparent;-webkit-text-stroke:1.5px rgba(240,171,252,0.55);filter:drop-shadow(0 0 18px rgba(167,139,250,0.35))">
-          <span>ONE&nbsp;OF&nbsp;THE&nbsp;FEW&nbsp;✦&nbsp;ONE&nbsp;OF&nbsp;THE&nbsp;FEW&nbsp;✦&nbsp;</span><span>ONE&nbsp;OF&nbsp;THE&nbsp;FEW&nbsp;✦&nbsp;ONE&nbsp;OF&nbsp;THE&nbsp;FEW&nbsp;✦&nbsp;</span>
-        </div>
-      </div>
     </div>
   </section>
 
-  <section id="start" data-sx="cta" data-screen-label="CTA" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 100%, #1a1024 0%, #000 65%)">
-    <button data-sx="ctaOval" onClick="{{ backToTop }}"
-      style="display:inline-flex;align-items:center;justify-content:center;padding:2.25rem 5rem;border-radius:999px;background:rgba(255,255,255,0.04);backdrop-filter:blur(24px);border:1px solid rgba(240,171,252,0.22);box-shadow:0 30px 80px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.12);cursor:pointer;transition:transform 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease"
-      style-hover="transform:translateY(-3px) scale(1.02);border-color:rgba(240,171,252,0.55);box-shadow:0 40px 100px rgba(76,29,149,0.5), inset 0 1px 0 rgba(255,255,255,0.22), 0 0 45px rgba(217,70,239,0.2)">
-      <span style="font-family:'Playfair Display',Georgia,serif;font-size:2.4rem;font-weight:600;letter-spacing:0.03em;background:linear-gradient(120deg,#ffffff 0%,#f0abfc 35%,#ffffff 55%,#c4b5fd 80%,#ffffff 100%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 6s linear infinite">Get started</span>
+  <section id="start" data-sx="cta" data-screen-label="CTA" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 100%, #2b2022 0%, #070505 68%)">
+    <button data-sx="ctaOval" onClick="{{ goStart }}"
+      style="display:inline-flex;align-items:center;justify-content:center;padding:2.25rem 5rem;border-radius:999px;background:rgba(255,255,255,0.04);backdrop-filter:blur(24px);border:1px solid rgba(255,178,160,0.42);box-shadow:0 30px 80px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.12);cursor:pointer;transition:transform 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease"
+      style-hover="transform:translateY(-3px) scale(1.02);border-color:rgba(255,178,160,0.62);box-shadow:0 40px 100px rgba(255,178,160,0.2), inset 0 1px 0 rgba(255,255,255,0.22), 0 0 45px rgba(255,178,160,0.22)">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:2.4rem;font-weight:400;letter-spacing:0.03em;background:linear-gradient(120deg,#ffffff 0%,#f2e4cb 35%,#ffffff 55%,#e9cfa0 80%,#ffffff 100%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 6s linear infinite">Get started</span>
     </button>
   </section>
 </div>
@@ -181,6 +273,7 @@ class Component extends DCLogic {
   componentWillUnmount() {
     if (this._gen === window.__sxGen) window.__sxGen++; // retire my generation only if I'm current
     clearTimeout(this._flickT);
+    clearInterval(this._clockT);
     cancelAnimationFrame(this._workRAF);
     cancelAnimationFrame(this._threeRAF);
     if (this._onMouse) window.removeEventListener('mousemove', this._onMouse);
@@ -234,7 +327,7 @@ class Component extends DCLogic {
         scatterX: Math.cos(sa) * sd, scatterY: Math.sin(sa) * sd,
         z: Math.random() * cfg.maxDepth,
         size: bright ? (Math.random() * 0.5 + 0.8) : (Math.random() * 0.45 + 0.15),
-        color: bright ? '#f5d0fe' : '#ffffff', bright,
+        color: bright ? '#ffe0b0' : '#ffffff', bright,
         dispX: 0, dispY: 0,
       };
     };
@@ -291,10 +384,10 @@ class Component extends DCLogic {
         const r = Math.max(0.4, Math.min(2.2, s.size * (1 + f * 0.08)));
         if (px < 0 || px > width || py < 0 || py > height) continue;
         if (easeT > 0.15 && velPx > 2.5) {
-          ctx.strokeStyle = 'rgba(240,171,252,0.16)'; ctx.lineWidth = r * 2.8; ctx.beginPath(); ctx.moveTo(ppx, ppy); ctx.lineTo(px, py); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = r * 2.8; ctx.beginPath(); ctx.moveTo(ppx, ppy); ctx.lineTo(px, py); ctx.stroke();
           ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = r; ctx.beginPath(); ctx.moveTo(ppx, ppy); ctx.lineTo(px, py); ctx.stroke();
         } else {
-          if (r > 0.7) { ctx.fillStyle = s.bright ? 'rgba(240,171,252,0.22)' : 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.arc(px, py, r * 2.8, 0, Math.PI * 2); ctx.fill(); }
+          if (r > 0.7) { ctx.fillStyle = s.bright ? 'rgba(255,201,163,0.24)' : 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.arc(px, py, r * 2.8, 0, Math.PI * 2); ctx.fill(); }
           ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
         }
       }
@@ -342,8 +435,10 @@ class Component extends DCLogic {
     const LIFE = 300;                // ms a cell lives before it's fully gone
     const MAX = 400;                 // hard cap on simultaneous cells
     const GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789<>{}[]/*+=$#&?'.split('');
-    const COLORS = ['#f0abfc', '#d946ef', '#a78bfa', '#e879f9', '#c4b5fd'];
-    const font = `700 ${Math.round(CELL * 0.72)}px ui-monospace, 'SFMono-Regular', Menlo, monospace`;
+    // The trail is white: the box is the lit surface and the glyph is punched
+    // out of it, so a few graphites are all the variation the characters need.
+    const COLORS = ['#0d0c0a', '#1c1a16', '#12100d'];
+    const font = `700 ${Math.round(CELL * 0.72)}px 'Space Mono', ui-monospace, monospace`;
     const hexA = (hex, a) => {
       const n = parseInt(hex.slice(1), 16);
       return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
@@ -401,15 +496,16 @@ class Component extends DCLogic {
         const glow = a * a;            // fade the box/glow a touch faster
         const pop = 0.55 + 0.45 * Math.min(1, t / 120);  // quick scale-in on birth
         const s = (CELL - 2) * pop;
-        // orange pixel box
-        ctx.fillStyle = hexA('#ff7a1a', 0.55 * glow);
+        // white pixel box — the halo goes on the box, not the glyph, so the
+        // trail still reads where it crosses artwork rather than plain ink
+        ctx.shadowColor = 'rgba(255,255,255,0.5)';
+        ctx.shadowBlur = 9 * glow;
+        ctx.fillStyle = hexA('#ffffff', 0.46 * glow);
         ctx.fillRect(c.x - s / 2, c.y - s / 2, s, s);
-        // glyph with a soft neon glow
-        ctx.shadowColor = c.color;
-        ctx.shadowBlur = 7 * glow;
-        ctx.fillStyle = hexA(c.color, 0.9 * a);
-        ctx.fillText(c.char, c.x, c.y);
         ctx.shadowBlur = 0;
+        // glyph knocked out of the box
+        ctx.fillStyle = hexA(c.color, 0.88 * a);
+        ctx.fillText(c.char, c.x, c.y);
       }
       this._trailRAF = requestAnimationFrame(loop);
     };
@@ -540,33 +636,47 @@ class Component extends DCLogic {
     };
     this._workRAF = requestAnimationFrame(workTick);
 
-    // Vision
-    gsap.timeline({ scrollTrigger: { trigger: q('vision'), start: 'top bottom', end: 'bottom top', scrub } })
-      .fromTo(q('visionBig'), { xPercent: 12 }, { xPercent: -22, ease: 'none' }, 0)
-      .fromTo(q('prism'), { rotate: -18, scale: 0.9 }, { rotate: 14, scale: 1.05, ease: 'none' }, 0);
-    gsap.from(q('visionCopy'), {
-      opacity: 0, y: 40, duration: 1, ease: 'power2.out',
-      scrollTrigger: { trigger: q('vision'), start: 'top 55%' }
+    // Ledger: the head rule draws itself, then each row lifts into place
+    gsap.from(q('lgHead'), {
+      opacity: 0, y: 18, duration: 0.8, ease: 'power2.out',
+      scrollTrigger: { trigger: q('ledger'), start: 'top 78%' }
+    });
+    gsap.from(qa('lgRow'), {
+      opacity: 0, y: 46, duration: 0.9, ease: 'power3.out', stagger: 0.09,
+      scrollTrigger: { trigger: q('ledger'), start: 'top 68%' }
     });
 
-    // Marquee: infinite drift + scroll counter-move + 3D tilt + velocity skew
-    gsap.to(q('row1inner'), { xPercent: -50, duration: 22, ease: 'none', repeat: -1 });
-    gsap.fromTo(q('row2inner'), { xPercent: -50 }, { xPercent: 0, duration: 26, ease: 'none', repeat: -1 });
-    gsap.timeline({ scrollTrigger: { trigger: q('marquee'), start: 'top bottom', end: 'bottom top', scrub } })
-      .fromTo(q('row1'), { xPercent: 6 }, { xPercent: -10, ease: 'none' }, 0)
-      .fromTo(q('row2'), { xPercent: -6 }, { xPercent: 10, ease: 'none' }, 0)
-      .fromTo(q('mqPersp'), { rotateX: 12 }, { rotateX: -12, ease: 'none' }, 0);
-    ST.create({
-      trigger: q('marquee'), start: 'top bottom', end: 'bottom top',
-      onUpdate: self => {
-        const v = gsap.utils.clamp(-12, 12, self.getVelocity() / -260);
-        gsap.to([q('row1inner'), q('row2inner')], { skewX: v, duration: 0.6, ease: 'power2.out', overwrite: 'auto' });
-      }
+    // Signal: the panel assembles cell by cell, then its readouts run
+    gsap.from(qa('sgCell'), {
+      opacity: 0, y: 26, duration: 0.7, ease: 'power2.out', stagger: 0.07,
+      scrollTrigger: { trigger: q('signal'), start: 'top 72%' }
     });
-    gsap.from(q('reel'), {
-      scale: 0.86, opacity: 0, rotateX: 14, duration: 1.1, ease: 'power3.out',
-      scrollTrigger: { trigger: q('marquee'), start: 'top 60%' }
+    const sgIn = { trigger: q('signal'), start: 'top 62%' };
+    qa('sgCount').forEach(el => {
+      const to = parseFloat(el.dataset.to), pad = el.dataset.pad === '1', n = { v: 0 };
+      gsap.to(n, {
+        v: to, duration: 1.6, ease: 'power2.out', scrollTrigger: sgIn,
+        onUpdate: () => { const r = Math.round(n.v); el.textContent = pad && r < 10 ? '0' + r : String(r); }
+      });
     });
+    const spark = q('spark');
+    if (spark) {
+      const len = spark.getTotalLength();
+      gsap.fromTo(spark,
+        { strokeDasharray: len, strokeDashoffset: len },
+        { strokeDashoffset: 0, duration: 1.7, ease: 'power2.inOut', scrollTrigger: sgIn });
+    }
+    gsap.from(qa('sgBar'), { scaleX: 0, transformOrigin: 'left', duration: 1.1, ease: 'power3.out', stagger: 0.12, scrollTrigger: sgIn });
+    gsap.to(q('sgTicker'), { xPercent: -50, duration: 18, ease: 'none', repeat: -1 });
+    gsap.timeline({ scrollTrigger: { trigger: q('signal'), start: 'top bottom', end: 'bottom top', scrub } })
+      .fromTo(q('sgWord'), { xPercent: 3 }, { xPercent: -3, ease: 'none' }, 0);
+    // A running clock in the section header — the panel reads as live, not printed.
+    const clock = q('sgClock');
+    if (clock) {
+      const tick = () => { clock.textContent = new Date().toISOString().slice(11, 19) + ' UTC'; };
+      tick();
+      this._clockT = setInterval(tick, 1000);
+    }
 
     gsap.from(q('ctaOval'), {
       scale: 0.9, opacity: 0, duration: 1, ease: 'power2.out',
@@ -587,15 +697,17 @@ class Component extends DCLogic {
         { slotId: 'work-3', src: './work-3.jpg', ar: '736/469', frameW: '736px', href: './work/celestia.html', context: 'Palace Above the Clouds', title: 'Celestia', placeholder: 'Drop a landscape image' },
         { slotId: 'work-4', src: './work-4.jpg', ar: '720/405', frameW: '720px', href: './work/event-horizon.html', context: 'Singularity · The Void', title: 'Event Horizon', placeholder: 'Drop a landscape image' },
       ],
-      backToTop: () => {
-        // When this page is embedded as the site's landing (inside the React
-        // app's iframe), the "Get started" CTA hands off to the app instead of
-        // scrolling. Opened on its own (e.g. from the gallery), it just scrolls
-        // back to the top as before.
-        if (window.parent !== window) {
-          try { window.parent.postMessage({ type: 'w1-enter-app' }, '*'); return; } catch (e) {}
-        }
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+      ledger: [
+        { no: '01', title: 'Interface systems', spec: 'Design systems · components · motion specs' },
+        { no: '02', title: 'Scroll-native sites', spec: 'GSAP · WebGL · 60fps or it does not ship' },
+        { no: '03', title: 'Identity in motion', spec: 'Type · logo behaviour · sound' },
+        { no: '04', title: 'Product surfaces', spec: 'Onboarding · dashboards · checkout' },
+        { no: '05', title: 'One-off spectacles', spec: 'Launches · film titles · installations' },
+      ],
+      goStart: () => {
+        // "Get started" opens the entry page. Framed as the site's landing, the
+        // frame itself navigates, so the app shell (and the account chip) stays.
+        window.location.href = './start.html';
       },
     };
   }

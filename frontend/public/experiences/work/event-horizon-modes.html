@@ -6,7 +6,10 @@
 <title>Modes — Event Horizon</title>
 <script>
   // Set before first paint, or the page fades in from Void's colours on arrival.
-  document.documentElement.dataset.theme = new URLSearchParams(location.search).get('mode') ?? '';
+  // Anything unrecognised normalises to Void so its glass treatment applies too.
+  const requested = new URLSearchParams(location.search).get('mode');
+  document.documentElement.dataset.theme =
+    /^(accretion|redshift|hawking)$/.test(requested) ? requested : 'void';
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +18,7 @@
   /* Void is the base palette; the other modes override it, so an unknown
      ?mode= lands on Void rather than on nothing. */
   :root { --ivory:#f5f5f0; --muted:rgba(245,245,240,0.55); --line:rgba(245,245,240,0.1);
-          --bg:#05060b; --accent:#e9cfa0; --accent-2:#f0abfc; --core:#08070d; --spin:34s; }
+          --bg:#05060b; --accent:#e9cfa0; --accent-2:#ff4d1f; --core:#08070d; --spin:34s; }
   :root[data-theme="accretion"] { --bg:#0f0603; --accent:#ff9a3c; --accent-2:#ffd27a; --core:#140702; --spin:18s; }
   :root[data-theme="redshift"]  { --bg:#11040a; --accent:#ff5c7a; --accent-2:#b14cff; --core:#16040c; --spin:46s; }
   :root[data-theme="hawking"]   { --bg:#02090e; --accent:#5ee0d0; --accent-2:#7db8ff; --core:#020b11; --spin:26s; }
@@ -76,7 +79,7 @@
   .copy > *:nth-child(4) { animation-delay:.15s; }
   @keyframes rise { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
 
-  .dial { width:100%; }
+  .dial { width:100%; position:relative; }
   .dial svg { width:100%; height:auto; display:block; overflow:visible; }
   .ring-far { fill:none; stroke:var(--line); stroke-width:1; }
   .ticks { fill:none; stroke:var(--accent); stroke-width:9; stroke-dasharray:1.6 13.27; opacity:0.45; }
@@ -88,9 +91,53 @@
   .horizon { fill:none; stroke:var(--accent); stroke-width:1.6; }
   .cross { stroke:var(--line); stroke-width:1; }
 
+  /* ---- Void only: glass ----
+     Frosted panels over the wash and the schematic. The other three modes stay
+     flat, so the glass reads as Void's own treatment rather than the page's. */
+  /* Pull the wash up under the copy — frost needs something to freeze */
+  [data-theme="void"] .wash.b { bottom:-300px; left:-180px; opacity:0.17; }
+  [data-theme="void"] .copy {
+    position:relative; padding:clamp(1.5rem,2.6vw,2.15rem); border-radius:4px;
+    border:1px solid rgba(245,245,240,0.12);
+    background:linear-gradient(152deg,rgba(245,245,240,0.08),rgba(245,245,240,0.018) 56%,rgba(245,245,240,0.05));
+    -webkit-backdrop-filter:blur(22px) saturate(135%); backdrop-filter:blur(22px) saturate(135%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.16), 0 34px 70px -44px #000;
+  }
+  /* Corner ticks — crisp structure holding the soft panel down */
+  [data-theme="void"] .copy::before, [data-theme="void"] .copy::after {
+    content:''; position:absolute; width:15px; height:15px;
+    border:1px solid var(--accent); opacity:0.5;
+  }
+  [data-theme="void"] .copy::before { top:-1px; left:-1px; border-right:0; border-bottom:0; }
+  [data-theme="void"] .copy::after { bottom:-1px; right:-1px; border-left:0; border-top:0; }
+
+  .readout { display:none; }
+  [data-theme="void"] .readout {
+    display:block; position:absolute; left:-4%; bottom:-2%; width:min(300px,88%);
+    padding:0.8rem 0.95rem 0.9rem; border-radius:4px;
+    border:1px solid rgba(245,245,240,0.15);
+    background:linear-gradient(150deg,rgba(245,245,240,0.11),rgba(245,245,240,0.03));
+    -webkit-backdrop-filter:blur(16px) saturate(150%); backdrop-filter:blur(16px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.2), 0 28px 60px -34px #000;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  .readout figcaption { display:flex; align-items:center; gap:0.5rem; padding-bottom:0.6rem;
+    border-bottom:1px solid rgba(245,245,240,0.11);
+    font-size:0.57rem; letter-spacing:0.2em; text-transform:uppercase; color:rgba(245,245,240,0.52); }
+  .readout .dot { width:5px; height:5px; border-radius:50%; background:var(--accent);
+    box-shadow:0 0 0 3px rgba(233,207,160,0.13); animation:pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:0.25; box-shadow:0 0 0 5px rgba(233,207,160,0.05); } }
+  .readout b { margin-left:auto; font-weight:500; letter-spacing:0.12em; color:var(--accent);
+    font-variant-numeric:tabular-nums; }
+  .readout .lines { padding-top:0.62rem; display:grid; gap:0.3rem;
+    font-size:0.6rem; line-height:1.2; letter-spacing:0.09em; color:rgba(245,245,240,0.4);
+    white-space:nowrap; overflow:hidden; }
+  .readout .lines i { font-style:normal; color:var(--accent); opacity:0.9; }
+
   @media (prefers-reduced-motion: reduce) {
     .ring-spin { animation:none; }
     .copy > * { animation:none; }
+    .readout .dot { animation:none; }
   }
 
   @media (max-width: 1080px) {
@@ -129,6 +176,11 @@
           <line class="cross" x1="160" y1="8" x2="160" y2="90"/>
           <line class="cross" x1="160" y1="230" x2="160" y2="312"/>
         </svg>
+
+        <figure class="readout" aria-hidden="true">
+          <figcaption><span class="dot"></span>Horizon return<b id="seq">SEQ 0000</b></figcaption>
+          <div class="lines" id="lines"></div>
+        </figure>
       </div>
     </section>
   </main>
@@ -171,6 +223,33 @@
   document.getElementById('specs').innerHTML = mode.specs
     .map(([label, value]) => `<div class="spec"><b>${label}</b><span>${value}</span></div>`)
     .join('');
+
+  // Void's glass panel carries a decode readout. The glyphs mean nothing — they
+  // only have to read like something is still coming back across the horizon.
+  if (document.documentElement.dataset.theme === 'void') {
+    // Hex and Greek only — both are monospaced in the stack above, so the rows
+    // stay in column instead of fraying at the right edge.
+    const GLYPHS = '0123456789ABCDEFΔΘΛΞΣΦΨΩ';
+    const lines = document.getElementById('lines');
+    const seq = document.getElementById('seq');
+    const glyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+    const row = () => Array.from({ length: 30 }, () =>
+      Math.random() < 0.09 ? `<i>${glyph()}</i>` :
+      Math.random() < 0.12 ? '&nbsp;' : glyph()).join('');
+
+    const rows = Array.from({ length: 5 }, row);
+    const paint = () => { lines.innerHTML = rows.map(r => `<div>${r}</div>`).join(''); };
+    paint();
+
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let n = 0;
+      setInterval(() => {
+        rows[Math.floor(Math.random() * rows.length)] = row();
+        paint();
+        seq.textContent = `SEQ ${(++n % 0xffff).toString(16).toUpperCase().padStart(4, '0')}`;
+      }, 900);
+    }
+  }
 </script>
 </body>
 </html>

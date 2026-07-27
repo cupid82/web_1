@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="max">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start — W.1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Two themes share one DOM. Everything skinnable is a variable; the handful of
+     things maximalism does that the soft theme never should (rotation, hard
+     shadows, stripes) hang off [data-theme="max"] selectors further down.
+     Soft is neumorphic: one surface colour for everything, and depth carried
+     entirely by a matched pair of shadows lit from the top-left. */
+  :root[data-theme="max"] {
+    --bg:#f2e9dc; --paper:#fffaf1; --ink:#14110c; --ink-soft:rgba(20,17,12,0.66);
+    --edge:#14110c; --edge-w:3px; --radius:0px;
+    --a1:#ff4d1f; --a2:#ffc93c; --a3:#1fc39a; --a4:#3572ea; --a5:#14110c;
+    --shadow:8px 8px 0 var(--edge); --shadow-sm:4px 4px 0 var(--edge);
+    --display:'Archivo Black',system-ui,sans-serif; --display-tt:uppercase; --display-ls:-0.02em;
+    --display-w:400;
+    --body:'Space Grotesk',system-ui,sans-serif; --body-w:500;
+    --gap:clamp(0.7rem,1.6vw,1.15rem); --tick-bg:var(--a5); --tick-ink:#fffaf1;
+  }
+  :root[data-theme="soft"] {
+    --bg:#e9e5dd; --paper:#e9e5dd; --ink:#39352d; --ink-soft:rgba(57,53,45,0.56);
+    --edge:transparent; --edge-w:1px; --radius:26px;
+    --a1:#d2694a; --a2:#bd9450; --a3:#5f9c85; --a4:#5c7fae; --a5:#39352d;
+    --shadow:12px 12px 26px #c5c1b8, -12px -12px 26px #fdfaf4;
+    --shadow-sm:6px 6px 13px #c9c5bc, -6px -6px 13px #fefbf5;
+    --press:inset 6px 6px 12px #c5c1b8, inset -6px -6px 12px #fdfaf4;
+    --display:'Space Grotesk',system-ui,sans-serif; --display-tt:none; --display-ls:-0.035em;
+    --display-w:700;
+    --body:'Space Grotesk',system-ui,sans-serif; --body-w:400;
+    --gap:clamp(1.1rem,2.6vw,2rem); --tick-bg:transparent; --tick-ink:rgba(57,53,45,0.4);
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--body);font-weight:var(--body-w);
+    line-height:1.55;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+    transition:background .45s ease,color .45s ease}
+  a{color:inherit;text-decoration:none}
+
+  /* ── chrome ─────────────────────────────────────────────────────────── */
+  .bar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;
+    gap:1rem;padding:0.75rem clamp(0.9rem,3vw,2.2rem);background:var(--paper);
+    border-bottom:var(--edge-w) solid var(--edge)}
+  .brand{font-family:var(--display);font-weight:var(--display-w);text-transform:var(--display-tt);font-size:1.15rem;letter-spacing:0.06em}
+  .back{font-size:0.68rem;letter-spacing:0.24em;text-transform:uppercase;color:var(--ink-soft);
+    border:var(--edge-w) solid var(--edge);border-radius:var(--radius);padding:0.44rem 0.8rem;
+    background:transparent;cursor:pointer;font-family:inherit;transition:background .25s ease,color .25s ease}
+  .back:hover{background:var(--ink);color:var(--bg)}
+  .switch{display:flex;border:var(--edge-w) solid var(--edge);border-radius:var(--radius);overflow:hidden;
+    box-shadow:var(--shadow-sm)}
+  .switch button{font-family:inherit;font-size:0.64rem;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;
+    padding:0.5rem 0.9rem;background:transparent;color:var(--ink-soft);border:0;cursor:pointer;
+    transition:background .25s ease,color .25s ease}
+  .switch button + button{border-left:var(--edge-w) solid var(--edge)}
+  .switch button[aria-pressed="true"]{background:var(--a1);color:var(--paper)}
+
+  /* ── running band ───────────────────────────────────────────────────── */
+  .band{overflow:hidden;background:var(--tick-bg);color:var(--tick-ink);
+    border-bottom:var(--edge-w) solid var(--edge);padding:0.4rem 0}
+  .band-inner{display:inline-flex;white-space:nowrap;animation:run 26s linear infinite;
+    font-family:var(--display);font-weight:var(--display-w);text-transform:var(--display-tt);font-size:clamp(0.95rem,2vw,1.5rem);letter-spacing:0.14em}
+  @keyframes run{to{transform:translateX(-50%)}}
+
+  main{max-width:1320px;margin:0 auto;padding:clamp(1rem,3vw,2.4rem) clamp(0.9rem,3vw,2.2rem) 4rem}
+
+  /* ── hero ───────────────────────────────────────────────────────────── */
+  .hero{position:relative;border:var(--edge-w) solid var(--edge);border-radius:var(--radius);
+    background:var(--paper);box-shadow:var(--shadow);padding:clamp(1.4rem,4vw,3.4rem);overflow:hidden}
+  .hero-kick{font-size:0.68rem;font-weight:700;letter-spacing:0.32em;text-transform:uppercase;color:var(--a1)}
+  .mega{font-family:var(--display);font-weight:var(--display-w);text-transform:var(--display-tt);
+    letter-spacing:var(--display-ls);font-size:clamp(2rem,7.2vw,6.8rem);line-height:0.9;margin:0.5rem 0 0}
+  .mega .o{color:transparent;-webkit-text-stroke:2px var(--edge)}
+  .mega .hl{color:var(--a1)}
+  .hero-sub{margin-top:1.1rem;font-size:clamp(0.95rem,1.5vw,1.15rem);color:var(--ink-soft);max-width:52ch}
+  .blob{position:absolute;right:-40px;bottom:-40px;width:clamp(150px,22vw,300px);height:clamp(150px,22vw,300px);
+    background:repeating-linear-gradient(45deg,var(--a3) 0 8px,transparent 8px 16px);pointer-events:none}
+  .sticker{position:absolute;top:clamp(0.8rem,2vw,1.6rem);right:clamp(0.8rem,2vw,1.6rem);
+    border:var(--edge-w) solid var(--edge);border-radius:var(--radius);background:var(--a2);color:var(--ink);
+    padding:0.5rem 0.85rem;font-size:0.66rem;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;
+    box-shadow:var(--shadow-sm)}
+
+  /* ── chaos grid ─────────────────────────────────────────────────────── */
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--gap);margin-top:var(--gap)}
+  .box{border:var(--edge-w) solid var(--edge);border-radius:var(--radius);background:var(--paper);
+    box-shadow:var(--shadow);padding:clamp(1rem,2.2vw,1.7rem);display:flex;flex-direction:column;gap:0.7rem;
+    justify-content:space-between;position:relative;overflow:hidden;
+    transition:transform .35s cubic-bezier(.2,.7,.2,1),background .45s ease}
+  .box:hover{transform:translate(-3px,-3px)}
+  .tag{font-size:0.62rem;font-weight:700;letter-spacing:0.26em;text-transform:uppercase;color:var(--ink-soft)}
+  .h2{font-family:var(--display);font-weight:var(--display-w);text-transform:var(--display-tt);
+    letter-spacing:var(--display-ls);font-size:clamp(1.5rem,3.4vw,2.5rem);line-height:1}
+  .p{font-size:0.92rem;color:var(--ink-soft)}
+  .huge{font-family:var(--display);font-weight:var(--display-w);letter-spacing:var(--display-ls);
+    font-size:clamp(3rem,8vw,5.6rem);line-height:0.86;font-variant-numeric:tabular-nums}
+  .fill-1{background:var(--a1);color:var(--paper)} .fill-1 .tag,.fill-1 .p{color:rgba(255,255,255,0.78)}
+  .fill-2{background:var(--a2)} .fill-3{background:var(--a3)} .fill-4{background:var(--a4);color:var(--paper)}
+  .fill-4 .tag,.fill-4 .p{color:rgba(255,255,255,0.8)}
+  .rule{height:var(--edge-w);background:var(--edge);width:100%}
+  .serif{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-weight:400;
+    font-size:clamp(1.2rem,2.6vw,2rem);line-height:1.25;text-transform:none;letter-spacing:0}
+  .chips{display:flex;flex-wrap:wrap;gap:0.4rem}
+  .chip{border:var(--edge-w) solid var(--edge);border-radius:var(--radius);padding:0.28rem 0.6rem;
+    font-size:0.62rem;font-weight:700;letter-spacing:0.16em;text-transform:uppercase}
+
+  /* column spans */
+  .c3{grid-column:span 3} .c4{grid-column:span 4} .c5{grid-column:span 5}
+  .c6{grid-column:span 6} .c7{grid-column:span 7} .c8{grid-column:span 8} .c12{grid-column:span 12}
+
+  /* ── enter card ─────────────────────────────────────────────────────── */
+  .enter{margin-top:var(--gap);border:var(--edge-w) solid var(--edge);border-radius:var(--radius);
+    background:var(--paper);box-shadow:var(--shadow);padding:clamp(1.4rem,4vw,3rem);text-align:center}
+  .cta{display:inline-block;margin-top:1.1rem;font-family:var(--display);font-weight:var(--display-w);
+    text-transform:var(--display-tt);font-size:clamp(1.2rem,3vw,2.1rem);letter-spacing:0.02em;padding:0.7rem 2.2rem;cursor:pointer;
+    border:var(--edge-w) solid var(--edge);border-radius:var(--radius);background:var(--a5);color:#fff7e6;
+    box-shadow:var(--shadow);transition:transform .25s ease,box-shadow .25s ease}
+  .cta:hover{transform:translate(-3px,-3px);box-shadow:11px 11px 0 var(--edge)}
+  footer{margin-top:2.2rem;display:flex;flex-wrap:wrap;gap:0.8rem;justify-content:space-between;
+    font-size:0.64rem;letter-spacing:0.24em;text-transform:uppercase;color:var(--ink-soft)}
+
+  /* ── maximalism only: tilt, noise, loud edges ───────────────────────── */
+  [data-theme="max"] .box:nth-child(2){transform:rotate(-1.4deg)}
+  [data-theme="max"] .box:nth-child(3){transform:rotate(1.1deg)}
+  [data-theme="max"] .box:nth-child(6){transform:rotate(-0.8deg)}
+  [data-theme="max"] .box:hover{transform:translate(-3px,-3px) rotate(0deg)}
+  [data-theme="max"] .sticker{transform:rotate(6deg)}
+  [data-theme="max"] body,[data-theme="max"] .hero{background-image:
+    radial-gradient(circle at 1px 1px,rgba(16,10,4,0.16) 1px,transparent 0);background-size:14px 14px}
+  [data-theme="max"] .band-inner{animation-duration:18s}
+  /* ── soft only: neumorphism ─────────────────────────────────────────── */
+  /* Nothing here has a fill of its own. Every panel is the page colour and
+     reads as raised or sunken purely from the shadow pair, so the fills and
+     the outline stroke maximalism relies on have to be unwound. */
+  [data-theme="soft"] .bar{box-shadow:0 10px 24px rgba(120,114,103,0.14)}
+  [data-theme="soft"] .back{box-shadow:var(--shadow-sm)}
+  [data-theme="soft"] .back:hover{background:transparent;color:var(--a1);box-shadow:var(--press)}
+  /* the segmented control is one raised slab; the live half is pressed into it */
+  [data-theme="soft"] .switch{overflow:visible}
+  [data-theme="soft"] .switch button{border-radius:var(--radius)}
+  [data-theme="soft"] .switch button[aria-pressed="true"]{background:transparent;color:var(--a1);
+    box-shadow:var(--press)}
+  [data-theme="soft"] .chip{box-shadow:var(--shadow-sm)}
+  [data-theme="soft"] .box:hover{transform:none;
+    box-shadow:16px 16px 32px #c2beb5,-16px -16px 32px #fefbf5}
+  [data-theme="soft"] .mega{line-height:0.94}
+  [data-theme="soft"] .h2{line-height:1.04}
+  /* embossed rather than outlined — a stroke would cut the soft surface */
+  [data-theme="soft"] .mega .o{-webkit-text-stroke:0;color:#e4e0d7;
+    text-shadow:4px 4px 7px #b9b5ac,-4px -4px 7px #ffffff}
+  [data-theme="soft"] .huge{color:#e4e0d7;
+    text-shadow:5px 5px 9px #b6b2a9,-5px -5px 9px #ffffff}
+  [data-theme="soft"] .fill-1,[data-theme="soft"] .fill-2,
+  [data-theme="soft"] .fill-3,[data-theme="soft"] .fill-4{background:var(--paper);color:var(--ink)}
+  [data-theme="soft"] .fill-1 .tag,[data-theme="soft"] .fill-4 .tag,
+  [data-theme="soft"] .fill-1 .p,[data-theme="soft"] .fill-4 .p{color:var(--ink-soft)}
+  [data-theme="soft"] .fill-1 .h2{color:var(--a1)}
+  [data-theme="soft"] .fill-2 .tag{color:var(--a2)}
+  [data-theme="soft"] .fill-3 .serif{color:var(--a3)}
+  [data-theme="soft"] .fill-4 .tag{color:var(--a4)}
+  /* the stripes become a dish sunk into the hero */
+  [data-theme="soft"] .blob{background:var(--bg);border-radius:50%;
+    box-shadow:inset 14px 14px 28px #c5c1b8,inset -14px -14px 28px #fdfaf4}
+  [data-theme="soft"] .sticker{background:var(--bg);color:var(--a2)}
+  [data-theme="soft"] .rule{height:4px;border-radius:4px;background:var(--bg);
+    box-shadow:inset 2px 2px 4px #c5c1b8,inset -2px -2px 4px #fdfaf4}
+  [data-theme="soft"] .cta{background:var(--bg);color:var(--ink);box-shadow:var(--shadow)}
+  [data-theme="soft"] .cta:hover{transform:translateY(-2px);
+    box-shadow:14px 14px 30px #c2beb5,-14px -14px 30px #fefbf5}
+  [data-theme="soft"] .cta:active{transform:none;box-shadow:var(--press)}
+
+  @media (max-width:900px){
+    .c3,.c4,.c5,.c7,.c8{grid-column:span 12} .c6{grid-column:span 12}
+    [data-theme="max"] .box{transform:none !important}
+    /* Narrow, the hero has no spare room: the stripes would land on the copy and
+       the sticker on the headline, so both step out of the overlap. */
+    .blob{display:none}
+    .sticker{position:static;display:inline-block;margin-bottom:0.7rem}
+    [data-theme="max"] .sticker{transform:rotate(-1.5deg)}
+  }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div style="display:flex;align-items:center;gap:0.9rem">
+    <button class="back" id="back">← Back</button>
+    <div class="brand">W.1 / Start</div>
+  </div>
+  <div class="switch" role="group" aria-label="Theme">
+    <button id="t-max" aria-pressed="true">Maximal</button>
+    <button id="t-soft" aria-pressed="false">Soft</button>
+  </div>
+</div>
+
+<div class="band">
+  <div class="band-inner">
+    <span>&nbsp;Zumblo&nbsp;✦&nbsp;Frabnitz&nbsp;✦&nbsp;Wondersplat&nbsp;✦&nbsp;Kravendo&nbsp;✦&nbsp;Plimth&nbsp;✦&nbsp;Yaboodle&nbsp;✦&nbsp;</span>
+    <span>&nbsp;Zumblo&nbsp;✦&nbsp;Frabnitz&nbsp;✦&nbsp;Wondersplat&nbsp;✦&nbsp;Kravendo&nbsp;✦&nbsp;Plimth&nbsp;✦&nbsp;Yaboodle&nbsp;✦&nbsp;</span>
+  </div>
+</div>
+
+<main>
+  <section class="hero">
+    <div class="sticker">Batch nº 07 · open</div>
+    <div class="hero-kick">Vestibule / 001</div>
+    <h1 class="mega">Glorbo <span class="hl">Vandex</span><br><span class="o">Quimberly</span></h1>
+    <p class="hero-sub">Snorble the flimtast before it quandrifies. Every brindlewock here is hand-sorted,
+      double-frobbed and shipped with the vorp still warm. No zibble. No plonk.</p>
+    <div class="blob"></div>
+  </section>
+
+  <section class="grid">
+    <div class="box c7 fill-1">
+      <div class="tag">Manifest / A</div>
+      <div class="h2">Krundle the<br>vast plimth</div>
+      <p class="p">We do not simply blorb — we blorb with intent. The wompus is measured twice,
+        then thrice, then fed to the grindle for good measure.</p>
+    </div>
+
+    <div class="box c5 fill-2">
+      <div class="tag">Count</div>
+      <div class="huge">88</div>
+      <p class="p">Snibbets delivered this quarter, each one polished until it squeaked.</p>
+    </div>
+
+    <div class="box c4 fill-3">
+      <div class="tag">Doctrine</div>
+      <div class="serif">Vorpal by default, <br>never by accident.</div>
+    </div>
+
+    <div class="box c4">
+      <div class="tag">Lexicon</div>
+      <div class="chips">
+        <span class="chip">Blimf</span><span class="chip">Ostro</span><span class="chip">Quank</span>
+        <span class="chip">Drivel-9</span><span class="chip">Hoy</span><span class="chip">Mm-hmm</span>
+        <span class="chip">Tzatzi</span><span class="chip">Nurb</span>
+      </div>
+      <div class="rule"></div>
+      <p class="p">Terms of art, invented on a Tuesday, binding forever.</p>
+    </div>
+
+    <div class="box c4 fill-4">
+      <div class="tag">Rate card</div>
+      <div class="huge">04</div>
+      <p class="p">Grumbaskets per fortnight. Extra grumbaskets negotiable over soup.</p>
+    </div>
+
+    <div class="box c8">
+      <div class="tag">Long form</div>
+      <div class="h2">Wobbleth</div>
+      <p class="p">Lorem is dead; long live the flarn. Bibble quorndash veltrix ombrelli, snorptu
+        vandelay quix-quix, and if that means nothing to you then you are exactly the reader we
+        wrote it for. Plurmp. Scandivell. A tiny, confident <em>hrm</em>.</p>
+      <div class="rule"></div>
+      <p class="p">Filed under: nonsense that behaves itself.</p>
+    </div>
+
+    <div class="box c4">
+      <div class="tag">Status</div>
+      <div class="serif">Frobbing<br>nominally.</div>
+      <div class="rule"></div>
+      <div class="tag" id="stamp">—</div>
+    </div>
+  </section>
+
+  <section class="enter">
+    <div class="tag">You made it past the gate</div>
+    <div class="h2" style="margin-top:0.4rem">Ready to quandrify?</div>
+    <button class="cta" id="enter">Enter the workshop</button>
+  </section>
+
+  <footer>
+    <span>W.1 — Vestibule</span>
+    <span>Two themes · one page</span>
+    <span>MMXXVI</span>
+  </footer>
+</main>
+
+<script>
+  // Theme choice sticks between visits; maximalism is the door you arrive at.
+  var root = document.documentElement;
+  var bMax = document.getElementById('t-max');
+  var bSoft = document.getElementById('t-soft');
+  function setTheme(name) {
+    root.setAttribute('data-theme', name);
+    bMax.setAttribute('aria-pressed', String(name === 'max'));
+    bSoft.setAttribute('aria-pressed', String(name === 'soft'));
+    try { localStorage.setItem('w1-start-theme', name); } catch (e) {}
+  }
+  try { setTheme(localStorage.getItem('w1-start-theme') === 'soft' ? 'soft' : 'max'); } catch (e) {}
+  bMax.onclick = function () { setTheme('max'); };
+  bSoft.onclick = function () { setTheme('soft'); };
+
+  // Back: this page is usually reached from the landing (which frames it), so
+  // history is the honest route; a direct hit falls back to the landing itself.
+  document.getElementById('back').onclick = function () {
+    if (history.length > 1) history.back();
+    else window.location.href = './scroll-experience-v3.dc.html';
+  };
+
+  document.getElementById('stamp').textContent = 'Stamped ' + new Date().toISOString().slice(0, 10);
+  document.getElementById('enter').onclick = function () {
+    window.location.href = './scroll-experience-v3.dc.html#work';
+  };
+</script>
+</body>
+</html>
