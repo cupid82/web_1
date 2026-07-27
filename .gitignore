@@ -4,6 +4,8 @@ node_modules/
 # Environment variables (never commit secrets)
 .env
 .env.local
+# Secrets "wrangler dev" hands to the local Worker
+.dev.vars
 
 # Build output
 dist/
