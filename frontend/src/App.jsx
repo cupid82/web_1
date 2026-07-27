@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Landing from './pages/Landing.jsx';
 import Onboarding from './pages/Onboarding.jsx';
+import Profile from './pages/Profile.jsx';
 
 // The Supabase client lives in /public next to the static experience pages, so
 // it is imported at runtime instead of bundled — same client, same stored
@@ -14,13 +15,23 @@ const CLIENT_URL = `${location.origin}/experiences/supabase-client.js`;
 
 const onboardingKey = (user) => `onboarding:${user.id}`;
 
+// The onboarding answers, as saved on this machine. Older sessions may hold
+// something that no longer parses, so a bad read just means "no answers yet".
+function readAnswers(user) {
+  try {
+    return JSON.parse(localStorage.getItem(onboardingKey(user))) ?? {};
+  } catch {
+    return {};
+  }
+}
+
 // Google sends the user back here after sign-in: pick the session up, run the
 // onboarding panels once, then show the landing with the account in the corner.
 function App() {
   const [supabase, setSupabase] = useState(null);
   const [user, setUser] = useState(null);
   const [onboarded, setOnboarded] = useState(true);
-  const [menu, setMenu] = useState(false);
+  const [page, setPage] = useState('landing');
 
   useEffect(() => {
     (async () => {
@@ -50,10 +61,21 @@ function App() {
   async function signOut() {
     await supabase.auth.signOut();
     setUser(null);
-    setMenu(false);
+    setPage('landing');
   }
 
   if (user && !onboarded) return <Onboarding user={user} onDone={finishOnboarding} />;
+
+  if (user && page === 'profile') {
+    return (
+      <Profile
+        user={user}
+        answers={readAnswers(user)}
+        onBack={() => setPage('landing')}
+        onSignOut={signOut}
+      />
+    );
+  }
 
   const meta = user?.user_metadata ?? {};
   const name = meta.full_name || meta.name || user?.email;
@@ -62,18 +84,14 @@ function App() {
     <>
       <Landing />
       {user && (
-        <div className="profile">
-          <button className="profile-btn" onClick={() => setMenu(!menu)}>
-            {meta.avatar_url ? (
-              // Google's avatar host answers 403 when a referrer is sent.
-              <img className="profile-avatar" src={meta.avatar_url} alt="" referrerPolicy="no-referrer" />
-            ) : (
-              <span className="profile-avatar profile-initial">{name[0].toUpperCase()}</span>
-            )}
-            <span className="profile-name">{name}</span>
-          </button>
-          {menu && <button className="profile-out" onClick={signOut}>Sign out</button>}
-        </div>
+        <button className="profile-btn" onClick={() => setPage('profile')} aria-label="Your profile">
+          {meta.avatar_url ? (
+            // Google's avatar host answers 403 when a referrer is sent.
+            <img className="profile-avatar" src={meta.avatar_url} alt="" referrerPolicy="no-referrer" />
+          ) : (
+            <span className="profile-avatar profile-initial">{name[0].toUpperCase()}</span>
+          )}
+        </button>
       )}
     </>
   );

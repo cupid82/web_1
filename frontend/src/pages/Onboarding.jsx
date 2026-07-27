@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { saveUsername } from '../services/api.js';
 
 // The five panels shown once, right after a Google sign-in. The first one is
-// the username screen; the rest are pick-one questions.
-const STEPS = [
+// the username screen; the rest are pick-one questions. The profile page
+// reads this same list back to show each question with its saved answer.
+export const STEPS = [
   {
     key: 'username',
     kicker: 'Step one',
@@ -88,9 +89,7 @@ export default function Onboarding({ user, onDone }) {
       </header>
 
       <div className="ob-rail">
-        {STEPS.map((s, i) => (
-          <span key={s.key} className={i <= step ? 'ob-seg is-on' : 'ob-seg'} />
-        ))}
+        <span className="ob-fill" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
       </div>
 
       <main className="ob-stage">
@@ -98,9 +97,9 @@ export default function Onboarding({ user, onDone }) {
         <div className="ob-panel" key={current.key}>
           <div className="ob-ask">
             <p className="ob-kicker">
-              {current.kicker}
-              <span className="ob-rule" />
               <span className="ob-count">{`0${step + 1} / 0${STEPS.length}`}</span>
+              <span className="ob-rule" />
+              {current.kicker}
             </p>
             <h1 className="ob-question">{current.question}</h1>
             <p className="ob-hint">{current.hint}</p>
@@ -109,13 +108,13 @@ export default function Onboarding({ user, onDone }) {
           <div className="ob-answer">
             {current.options ? (
               <div className="ob-options">
-                {current.options.map((option) => (
+                {current.options.map((option, i) => (
                   <button
                     key={option}
                     className={answer === option ? 'ob-option is-picked' : 'ob-option'}
                     onClick={() => pick(option)}
                   >
-                    <span className="ob-mark" />
+                    <span className="ob-index">{`0${i + 1}`}</span>
                     {option}
                   </button>
                 ))}
