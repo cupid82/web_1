@@ -21,27 +21,62 @@
   .back .arrow { transition:transform .4s cubic-bezier(.2,.7,.2,1); }
   .back:hover .arrow { transform:translateX(-5px); }
 
-  main { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:2rem; }
-  .card { width:100%; max-width:420px; text-align:center; }
-  .kicker { font-size:0.72rem; font-weight:500; letter-spacing:0.36em; text-transform:uppercase; color:var(--gold); }
-  h1 { margin:1.1rem 0 0; font-family:'Playfair Display',Georgia,serif; font-weight:500; font-style:italic; font-size:clamp(2.2rem,5.5vw,3.4rem); line-height:1; color:#f8f4ec; }
-  .lede { margin:1.1rem 0 0; font-size:0.9rem; color:rgba(245,245,240,0.45); }
+  main { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:6rem 1.5rem 4rem; }
 
-  /* Google button — the standard white mark, kept crisp against the black */
-  .google { margin-top:2.6rem; width:100%; display:inline-flex; align-items:center; justify-content:center; gap:0.85rem;
-    appearance:none; cursor:pointer; padding:0.95rem 1.5rem; border-radius:999px;
+  /* The login box — a framed panel, not a floating stack of controls */
+  .card { width:100%; max-width:440px; border:1px solid var(--hair); border-radius:3px;
+    background:rgba(245,245,240,0.02); padding:2.8rem 2.4rem 2.4rem; }
+  .card > .rule { height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent); margin:-2.8rem -2.4rem 2.4rem; }
+
+  .kicker { font-size:0.72rem; font-weight:500; letter-spacing:0.36em; text-transform:uppercase; color:var(--gold); text-align:center; }
+  h1 { margin:1rem 0 0; font-family:'Playfair Display',Georgia,serif; font-weight:500; font-style:italic; font-size:clamp(2rem,5vw,2.8rem); line-height:1; color:#f8f4ec; text-align:center; }
+  .lede { margin:0.9rem 0 0; font-size:0.86rem; color:rgba(245,245,240,0.45); text-align:center; }
+
+  form { margin-top:2.2rem; }
+  .field { margin-bottom:1.1rem; }
+  .field.is-off { display:none; }
+  label { display:block; margin-bottom:0.5rem; font-size:0.64rem; font-weight:500; letter-spacing:0.22em; text-transform:uppercase; color:rgba(245,245,240,0.5); }
+  input { width:100%; appearance:none; padding:0.85rem 1rem; border-radius:2px;
+    border:1px solid var(--hair); background:rgba(245,245,240,0.04); color:var(--ivory);
+    font-family:'Inter',sans-serif; font-size:0.9rem; font-weight:300; line-height:1.4;
+    transition:border-color .3s ease, background .3s ease; }
+  input::placeholder { color:rgba(245,245,240,0.24); }
+  input:focus { outline:none; border-color:var(--gold); background:rgba(245,245,240,0.06); }
+  /* Chrome paints autofilled fields solid blue otherwise */
+  input:-webkit-autofill { -webkit-text-fill-color:var(--ivory); box-shadow:0 0 0 100px #0b0a08 inset; }
+
+  button { appearance:none; cursor:pointer; font-family:'Inter',sans-serif; }
+  button:disabled { cursor:not-allowed; opacity:0.35; }
+
+  .submit { margin-top:1.6rem; width:100%; padding:0.95rem 1.5rem; border-radius:999px;
     border:1px solid rgba(245,245,240,0.9); background:#f5f5f0; color:#12100c;
-    font-family:'Inter',sans-serif; font-size:0.78rem; font-weight:600; letter-spacing:0.14em; text-transform:uppercase;
+    font-size:0.76rem; font-weight:600; letter-spacing:0.16em; text-transform:uppercase;
     transition:background .35s ease, border-color .35s ease, opacity .35s ease; }
-  .google:hover:not(:disabled) { background:#fff; border-color:#fff; }
-  .google:disabled { cursor:not-allowed; opacity:0.35; }
-  .google svg { width:18px; height:18px; flex:none; }
+  .submit:hover:not(:disabled) { background:#fff; border-color:#fff; }
 
-  .divider { margin:2rem 0 0; font-size:0.68rem; letter-spacing:0.24em; text-transform:uppercase; color:rgba(245,245,240,0.25); }
-  .msg { margin-top:1.4rem; min-height:1.2rem; font-size:0.82rem; color:#ff9d9d; }
+  .or { display:flex; align-items:center; gap:1rem; margin:1.8rem 0; }
+  .or::before, .or::after { content:''; flex:1; height:1px; background:var(--hair); }
+  .or span { font-size:0.62rem; letter-spacing:0.28em; text-transform:uppercase; color:rgba(245,245,240,0.3); }
+
+  /* Google — outlined, so the email sign-in stays the primary action */
+  .google { width:100%; display:inline-flex; align-items:center; justify-content:center; gap:0.8rem;
+    padding:0.9rem 1.5rem; border-radius:999px;
+    border:1px solid rgba(245,245,240,0.32); background:transparent; color:var(--ivory);
+    font-size:0.74rem; font-weight:500; letter-spacing:0.14em; text-transform:uppercase;
+    transition:background .35s ease, border-color .35s ease, opacity .35s ease; }
+  .google:hover:not(:disabled) { background:rgba(245,245,240,0.07); border-color:rgba(245,245,240,0.7); }
+  .google svg { width:17px; height:17px; flex:none; }
+
+  .switch { margin:1.8rem 0 0; text-align:center; font-size:0.8rem; color:rgba(245,245,240,0.42); }
+  .switch button { border:0; background:none; padding:0; color:var(--gold); font-size:0.8rem; font-weight:400;
+    border-bottom:1px solid rgba(233,207,160,0.35); transition:color .3s ease, border-color .3s ease; }
+  .switch button:hover:not(:disabled) { color:#fff; border-color:#fff; }
+
+  .msg { margin:1.1rem 0 0; min-height:1.2rem; text-align:center; font-size:0.8rem; color:#ff9d9d; }
+  .msg.is-ok { color:var(--gold); }
 
   /* Shown only until the two Supabase values are filled in */
-  .setup { margin-top:2.2rem; display:none; text-align:left; border:1px solid var(--hair); border-radius:2px; padding:1.4rem 1.5rem; }
+  .setup { margin-top:2.2rem; display:none; text-align:left; border-top:1px solid var(--hair); padding-top:1.6rem; }
   .setup h2 { margin:0 0 0.8rem; font-size:0.7rem; font-weight:600; letter-spacing:0.24em; text-transform:uppercase; color:var(--gold); }
   .setup ol { margin:0; padding-left:1.1rem; font-size:0.82rem; color:rgba(245,245,240,0.55); }
   .setup li { margin-bottom:0.5rem; }
@@ -56,9 +91,33 @@
 
   <main>
     <div class="card">
+      <div class="rule"></div>
       <div class="kicker">Celestia · Workshop</div>
-      <h1>Enter the Lab</h1>
-      <p class="lede">The workshop is private. Sign in with Google to continue.</p>
+      <h1 id="title">Enter the Lab</h1>
+      <p class="lede" id="lede">The workshop is private. Sign in to continue.</p>
+
+      <form id="form" novalidate>
+        <div class="field is-off" id="name-field">
+          <label for="name">Name</label>
+          <input id="name" name="name" type="text" autocomplete="name" placeholder="Your name">
+        </div>
+
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required minlength="6">
+        </div>
+
+        <button class="submit" id="submit" type="submit" disabled>Sign in</button>
+      </form>
+
+      <p class="msg" id="msg" role="status"></p>
+
+      <div class="or"><span>or</span></div>
 
       <button class="google" id="google" disabled>
         <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -70,7 +129,9 @@
         <span id="google-label">Continue with Google</span>
       </button>
 
-      <p class="msg" id="msg" role="status"></p>
+      <p class="switch" id="switch">
+        New here? <button type="button" id="switch-btn">Create an account</button>
+      </p>
 
       <section class="setup" id="setup">
         <h2>Setup needed</h2>
@@ -90,14 +151,26 @@
 <script type="module">
   import { getSupabase, isConfigured, LAB_URL } from '../supabase-client.js';
 
-  const button = document.getElementById('google');
-  const label = document.getElementById('google-label');
+  const form = document.getElementById('form');
+  const nameField = document.getElementById('name-field');
+  const nameInput = document.getElementById('name');
+  const email = document.getElementById('email');
+  const password = document.getElementById('password');
+  const submit = document.getElementById('submit');
+  const google = document.getElementById('google');
+  const googleLabel = document.getElementById('google-label');
+  const switchBtn = document.getElementById('switch-btn');
   const msg = document.getElementById('msg');
+
+  function say(text, ok = false) {
+    msg.textContent = text;
+    msg.classList.toggle('is-ok', ok);
+  }
 
   if (!isConfigured()) {
     document.getElementById('setup').style.display = 'block';
     document.getElementById('redirect-url').textContent = LAB_URL;
-    msg.textContent = 'Supabase is not configured yet.';
+    say('Supabase is not configured yet.');
   } else {
     const supabase = await getSupabase();
 
@@ -106,13 +179,71 @@
     if (session) {
       location.replace(LAB_URL);
     } else {
-      button.disabled = false;
+      submit.disabled = false;
+      google.disabled = false;
     }
 
-    button.addEventListener('click', async () => {
-      button.disabled = true;
-      label.textContent = 'Redirecting…';
-      msg.textContent = '';
+    let mode = 'signin';
+
+    switchBtn.addEventListener('click', () => {
+      mode = mode === 'signin' ? 'signup' : 'signin';
+      const signup = mode === 'signup';
+
+      document.getElementById('title').textContent = signup ? 'Join the Lab' : 'Enter the Lab';
+      document.getElementById('lede').textContent = signup
+        ? 'Create an account to get into the workshop.'
+        : 'The workshop is private. Sign in to continue.';
+      nameField.classList.toggle('is-off', !signup);
+      password.autocomplete = signup ? 'new-password' : 'current-password';
+      submit.textContent = signup ? 'Create account' : 'Sign in';
+      switchBtn.textContent = signup ? 'Sign in' : 'Create an account';
+      switchBtn.previousSibling.textContent = signup ? 'Already have an account? ' : 'New here? ';
+      say('');
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!email.value || !password.value) {
+        say('Email and password are both required.');
+        return;
+      }
+
+      const wasLabel = submit.textContent;
+      submit.disabled = true;
+      google.disabled = true;
+      submit.textContent = 'Working…';
+      say('');
+
+      const { data, error } = mode === 'signup'
+        ? await supabase.auth.signUp({
+            email: email.value.trim(),
+            password: password.value,
+            options: { data: { full_name: nameInput.value.trim() }, emailRedirectTo: LAB_URL },
+          })
+        : await supabase.auth.signInWithPassword({
+            email: email.value.trim(),
+            password: password.value,
+          });
+
+      if (error) {
+        submit.disabled = false;
+        google.disabled = false;
+        submit.textContent = wasLabel;
+        say(error.message);
+      } else if (data.session) {
+        location.replace(LAB_URL);
+      } else {
+        // Sign-up with email confirmation on — no session until they click the link.
+        submit.textContent = wasLabel;
+        say('Check your inbox to confirm your email, then sign in.', true);
+      }
+    });
+
+    google.addEventListener('click', async () => {
+      submit.disabled = true;
+      google.disabled = true;
+      googleLabel.textContent = 'Redirecting…';
+      say('');
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -120,9 +251,10 @@
       });
 
       if (error) {
-        button.disabled = false;
-        label.textContent = 'Continue with Google';
-        msg.textContent = error.message;
+        submit.disabled = false;
+        google.disabled = false;
+        googleLabel.textContent = 'Continue with Google';
+        say(error.message);
       }
     });
   }
