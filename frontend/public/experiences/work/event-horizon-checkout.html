@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout — Event Horizon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+  :root { --ivory:#f5f5f0; --violet:#f0abfc; --gold:#e9cfa0; --muted:rgba(245,245,240,0.55);
+          --line:rgba(245,245,240,0.11); --faint:rgba(245,245,240,0.36); }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:#000; color:var(--ivory); font-family:'Inter',system-ui,sans-serif; font-weight:300; line-height:1.7; -webkit-font-smoothing:antialiased; }
+  a { color:var(--violet); text-decoration:none; }
+  a:hover { color:#fff; }
+
+  nav { position:fixed; top:0; left:0; right:0; z-index:50; display:flex; align-items:center; justify-content:space-between; padding:1.4rem 2.2rem; mix-blend-mode:difference; }
+  nav .brand { font-family:'Playfair Display',Georgia,serif; font-size:1.3rem; font-weight:600; letter-spacing:0.06em; color:var(--ivory); }
+  .back { display:inline-flex; align-items:center; gap:0.6rem; font-size:0.74rem; letter-spacing:0.24em; text-transform:uppercase; color:rgba(245,245,240,0.75); }
+  .back:hover { color:#fff; }
+  .back .arrow { transition:transform .4s cubic-bezier(.2,.7,.2,1); }
+  .back:hover .arrow { transform:translateX(-5px); }
+
+  .rules { position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:linear-gradient(90deg,rgba(245,245,240,0.03) 1px,transparent 1px),
+               linear-gradient(180deg,rgba(245,245,240,0.03) 1px,transparent 1px);
+    background-size:84px 84px; mask-image:radial-gradient(circle at 46% 34%,#000,transparent 82%); }
+  /* Hairline horizon rings, echoing the dial on the modes page */
+  .dial { position:fixed; z-index:0; pointer-events:none; width:min(56vw,660px); aspect-ratio:1;
+    right:-19vw; bottom:-22vh; opacity:0.42; }
+  .dial circle, .dial line { fill:none; stroke:var(--line); stroke-width:1; }
+  .dial .ticks { stroke:var(--gold); stroke-width:8; stroke-dasharray:1.4 13.3; opacity:0.26; }
+  .dial .spin { stroke:rgba(240,171,252,0.28); stroke-dasharray:24 16; transform-origin:160px 160px;
+    animation:spin 46s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  main { position:relative; z-index:1; max-width:1180px; margin:0 auto;
+    padding:clamp(5rem,11vh,7rem) clamp(1.4rem,4vw,3.2rem) 4rem; }
+
+  .kicker { display:flex; align-items:center; gap:0.8rem; font-size:0.7rem; font-weight:500;
+    letter-spacing:0.34em; text-transform:uppercase; color:var(--gold); margin-bottom:0.9rem; }
+  .kicker::before { content:''; width:34px; height:1px; background:linear-gradient(90deg,var(--gold),transparent); }
+  h1 { margin:0 0 clamp(1.6rem,4vh,2.2rem); font-family:'Playfair Display',Georgia,serif; font-weight:500;
+    font-style:italic; font-size:clamp(2.2rem,5.5vw,3.4rem); line-height:1; color:#f8f4ec; }
+
+  /* ---- Progress rail ---- */
+  .steps { display:flex; flex-wrap:wrap; align-items:center; list-style:none; margin:0 0 clamp(2rem,5vh,3rem);
+    padding:1.05rem 0 0; border-top:1px solid var(--line); }
+  .steps li { display:flex; align-items:center; gap:0.55rem; font-size:0.63rem; font-weight:500;
+    letter-spacing:0.2em; text-transform:uppercase; color:rgba(245,245,240,0.28);
+    transition:color .4s ease; }
+  .steps li b { font-weight:500; font-variant-numeric:tabular-nums; }
+  .steps li::after { content:''; width:clamp(1.2rem,4vw,3.4rem); height:1px; background:var(--line); margin:0 1rem; }
+  .steps li:last-child::after { display:none; }
+  .steps li.done { color:var(--faint); }
+  .steps li.now { color:var(--gold); }
+  .steps li.now b { position:relative; }
+  .steps li.now b::after { content:''; position:absolute; left:0; right:0; bottom:-6px; height:1px; background:var(--gold); }
+
+  .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,372px); gap:clamp(1.6rem,4.5vw,3.4rem);
+    align-items:start; }
+
+  /* ---- Left: what you're getting ---- */
+  .tier { display:flex; align-items:baseline; flex-wrap:wrap; gap:0.9rem; padding-bottom:1.1rem;
+    border-bottom:1px solid var(--line); }
+  .tier h2 { margin:0; font-family:'Playfair Display',Georgia,serif; font-weight:500; font-size:2.2rem;
+    line-height:1; color:#f8f4ec; }
+  .tier .badge { font-size:0.6rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--gold);
+    border:1px solid rgba(233,207,160,0.4); padding:0.24rem 0.5rem; line-height:1; }
+  .tier .rate { margin-left:auto; font-size:0.78rem; letter-spacing:0.04em; color:var(--faint);
+    font-variant-numeric:tabular-nums; }
+  .blurb { margin:1.1rem 0 0; max-width:48ch; font-size:0.9rem; color:var(--muted); text-wrap:pretty; }
+
+  /* Billing cycle */
+  .cycle-row { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; margin-top:1.6rem; }
+  .cycle { display:inline-flex; border:1px solid var(--line); }
+  /* Transparent would interpolate through grey on the way to ivory, so the
+     resting state is ivory at zero alpha instead. */
+  .cycle button { padding:0.62rem 1.15rem; background:rgba(245,245,240,0); border:0; border-right:1px solid var(--line);
+    color:var(--muted); font:inherit; font-size:0.68rem; font-weight:500; letter-spacing:0.18em;
+    text-transform:uppercase; cursor:pointer; transition:background .3s ease, color .3s ease; }
+  .cycle button:last-child { border-right:0; }
+  .cycle button:hover { color:var(--ivory); }
+  .cycle button[aria-pressed="true"] { background:var(--ivory); color:#0a0908; }
+  .cycle-note { font-size:0.78rem; color:var(--faint); }
+
+  .unlocks { margin:1.9rem 0 0; padding:0; list-style:none;
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:0 1.6rem; }
+  .unlocks b { grid-column:1/-1; margin-bottom:0.55rem; font-size:0.58rem; font-weight:600;
+    letter-spacing:0.18em; text-transform:uppercase; color:var(--faint); }
+  .unlocks li { display:flex; gap:0.65rem; font-size:0.85rem; line-height:1.6;
+    color:rgba(245,245,240,0.8); padding:0.42rem 0; }
+  .unlocks li::before { content:'+'; flex:none; color:var(--gold); font-size:0.78rem; line-height:1.6; }
+
+  /* Assurances close the column off instead of leaving it hanging */
+  .assure { margin-top:2.1rem; padding-top:1.5rem; border-top:1px solid var(--line);
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1.5rem; }
+  .assure b { display:block; margin-bottom:0.3rem; font-size:0.58rem; font-weight:600; letter-spacing:0.18em;
+    text-transform:uppercase; color:var(--gold); }
+  .assure p { margin:0; font-size:0.8rem; line-height:1.6; color:var(--muted); }
+
+  /* ---- Right: the bill ---- */
+  aside { position:sticky; top:5.5rem; }
+  /* Opaque, so the dial rings pass behind the bill instead of through it */
+  .card { border:1px solid var(--line); background:#0a0a0a; padding:1.6rem 1.5rem; }
+  .card h3 { margin:0 0 1.1rem; padding-bottom:1rem; border-bottom:1px solid var(--line);
+    font-size:0.6rem; font-weight:600; letter-spacing:0.2em; text-transform:uppercase; color:var(--faint); }
+  .sum-head { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; margin-bottom:0.9rem; }
+  .sum-head span { font-size:0.95rem; color:var(--ivory); }
+  .sum-head a { font-size:0.62rem; letter-spacing:0.16em; text-transform:uppercase; color:var(--faint); }
+  .sum-head a:hover { color:var(--ivory); }
+  .line { display:flex; justify-content:space-between; gap:1rem; font-size:0.86rem; color:var(--muted); padding:0.34rem 0; }
+  .line[hidden] { display:none; }  /* display:flex would otherwise beat [hidden] */
+  .line span:last-child { color:var(--ivory); font-variant-numeric:tabular-nums; }
+  .line.saved, .line.saved span:last-child { color:var(--gold); }
+  .line.total { margin-top:0.7rem; padding-top:1.05rem; border-top:1px solid var(--line);
+    align-items:baseline; font-size:0.95rem; color:var(--ivory); }
+  .line.total span:last-child { font-size:1.7rem; line-height:1; letter-spacing:-0.01em; }
+
+  .btn { display:block; width:100%; margin-top:1.4rem; padding:0.92rem 1rem;
+    border:1px solid var(--gold); background:var(--gold); color:#0a0908; font:inherit; font-size:0.78rem;
+    font-weight:500; letter-spacing:0.14em; text-transform:uppercase; text-align:center; cursor:pointer;
+    transition:background .35s ease, border-color .35s ease, color .35s ease; }
+  .btn:hover:not(:disabled), .btn:focus-visible:not(:disabled) { background:var(--ivory); border-color:var(--ivory); outline:none; }
+  .btn:disabled { background:transparent; border-color:var(--line); color:rgba(245,245,240,0.38); cursor:default; }
+
+  /* Payment rails, as hairline chips rather than logos */
+  .rails { display:flex; flex-wrap:wrap; gap:0.4rem; margin-top:1rem; }
+  .rails i { font-style:normal; font-size:0.57rem; letter-spacing:0.16em; text-transform:uppercase;
+    color:rgba(245,245,240,0.45); border:1px solid var(--line); padding:0.28rem 0.5rem; line-height:1; }
+  .secured { display:flex; align-items:center; gap:0.5rem; margin:0.95rem 0 0; font-size:0.7rem;
+    letter-spacing:0.06em; color:var(--faint); }
+  .secured::before { content:''; width:5px; height:5px; border:1px solid var(--gold); transform:rotate(45deg); flex:none; }
+
+  .note { margin:0.85rem 0 0; padding-top:0.85rem; border-top:1px solid var(--line);
+    font-size:0.75rem; line-height:1.6; color:rgba(245,245,240,0.4); }
+  .note.error { color:#ff8f9b; }
+  .note.done { color:var(--gold); border-top:0; padding-top:0; }
+
+  /* Confirmed state replaces the bill outright */
+  .done-card { display:none; }
+  body.paid .card { display:none; }
+  body.paid .done-card { display:block; }
+  .done-card .mark { width:34px; height:34px; border:1px solid var(--gold); display:grid; place-items:center;
+    color:var(--gold); font-size:1rem; margin-bottom:1.1rem; }
+  .done-card h3 { font-family:'Playfair Display',Georgia,serif; font-style:italic; font-weight:500;
+    font-size:1.7rem; letter-spacing:0; text-transform:none; color:#f8f4ec; margin:0 0 0.6rem;
+    padding:0; border:0; }
+  .receipt { margin-top:1.2rem; padding-top:1rem; border-top:1px solid var(--line);
+    font-size:0.71rem; letter-spacing:0.04em; color:rgba(245,245,240,0.45); word-break:break-all; }
+
+  @media (prefers-reduced-motion: reduce) { .dial .spin { animation:none; } }
+  /* Connectors only make sense while the rail is on one line */
+  @media (max-width: 560px) {
+    .steps { gap:0.3rem 1.3rem; }
+    .steps li::after { display:none; }
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns:1fr; }
+    aside { position:static; }
+    .dial { display:none; }
+    .tier .rate { margin-left:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+  <div class="rules" aria-hidden="true"></div>
+  <svg class="dial" viewBox="0 0 320 320" aria-hidden="true">
+    <circle cx="160" cy="160" r="152"/>
+    <circle class="ticks" cx="160" cy="160" r="140"/>
+    <circle class="spin" cx="160" cy="160" r="112"/>
+    <circle cx="160" cy="160" r="90"/>
+    <circle cx="160" cy="160" r="62" stroke="rgba(233,207,160,0.4)"/>
+    <line x1="8" y1="160" x2="90" y2="160"/><line x1="230" y1="160" x2="312" y2="160"/>
+    <line x1="160" y1="8" x2="160" y2="90"/><line x1="160" y1="230" x2="160" y2="312"/>
+  </svg>
+
+  <nav>
+    <a class="brand" href="../scroll-experience-v3.dc.html">W.1</a>
+    <a class="back" href="./event-horizon-subscription.html"><span class="arrow">←</span> Back to plans</a>
+  </nav>
+
+  <main>
+    <div class="kicker">Access · Checkout</div>
+    <h1>Confirm your tier</h1>
+
+    <ol class="steps">
+      <li class="done"><b>01</b> Plan chosen</li>
+      <li class="now" id="step-pay"><b>02</b> Payment</li>
+      <li id="step-done"><b>03</b> Confirmation</li>
+    </ol>
+
+    <div class="grid">
+      <section>
+        <div class="tier">
+          <h2 id="name">Pro</h2>
+          <span class="badge" id="plan-badge" hidden></span>
+          <span class="badge" id="badge">Monthly</span>
+          <span class="rate" id="rate"></span>
+        </div>
+        <p class="blurb" id="blurb"></p>
+
+        <div class="cycle-row">
+          <div class="cycle" role="group" aria-label="Billing cycle">
+            <button type="button" id="btn-monthly" aria-pressed="true">Monthly</button>
+            <button type="button" id="btn-annual" aria-pressed="false">Annual</button>
+          </div>
+          <p class="cycle-note" id="cycle-note">Pay annually and the year costs ten months, not twelve.</p>
+        </div>
+
+        <ul class="unlocks" id="unlocks"></ul>
+
+        <div class="assure">
+          <div><b>Instant access</b><p>Your tier opens the moment the payment clears — no waiting on approval.</p></div>
+          <div><b>GST invoice</b><p>A tax invoice reaches your inbox for every cycle, ready to file.</p></div>
+          <div><b>Leave any time</b><p>Cancel in one click. Access holds until the cycle you've paid for ends.</p></div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <h3>Order summary</h3>
+          <div class="sum-head">
+            <span id="sum-plan">Pro · Monthly</span>
+            <a href="./event-horizon-subscription.html">Change</a>
+          </div>
+          <div class="line"><span id="sub-label">Subscription</span><span id="sub">₹1,270</span></div>
+          <div class="line"><span>GST (18%)</span><span id="gst">₹229</span></div>
+          <div class="line saved" id="saved-line" hidden><span>Annual saving</span><span id="saved">−₹2,998</span></div>
+          <div class="line total"><span>Due today</span><span id="total">₹1,499</span></div>
+          <button class="btn" id="pay">Pay ₹1,499</button>
+          <div class="rails"><i>UPI</i><i>Cards</i><i>Netbanking</i><i>Wallets</i></div>
+          <p class="secured">Secured by Razorpay · test mode</p>
+          <p class="note" id="note"></p>
+        </div>
+
+        <div class="card done-card">
+          <div class="mark">✓</div>
+          <h3>Payment received</h3>
+          <p class="note done" id="done-line"></p>
+          <p class="receipt" id="receipt"></p>
+          <a class="back" href="./event-horizon-subscription.html" style="margin-top:1.2rem"><span class="arrow">←</span> Back to plans</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+<script>
+  const PLANS = {
+    pro: {
+      name: 'Pro', monthly: 1499, accent: '#e9cfa0',
+      blurb: 'Full resolution, no queue, and the modes opened up — the tier most people settle on once a project turns real.',
+      unlocks: ['Everything in Observer', 'Unlimited experiences', '4K export with depth passes', 'Custom palettes and modes',
+                'Priority render queue', 'Project history, 30 days', 'No W.1 watermark', 'Email support within a day']
+    },
+    ultimate: {
+      name: 'Ultimate', monthly: 3999, badge: 'Most chosen', accent: '#f0abfc',
+      blurb: 'The whole instrument, with your team inside it. Everything in Pro, plus the collaboration and engine work that studios ask for first.',
+      unlocks: ['Everything in Pro', 'Real-time collaboration, 5 seats', 'Motion and physics engine', '8K export and image sequences',
+                'Private asset library', 'Brand kits and shared presets', 'Scheduled and batch renders', 'Version history without limit',
+                'API access, 50k calls a month', 'Audience analytics', 'Dedicated support channel']
+    },
+    singularity: {
+      name: 'Singularity', monthly: 9999, accent: '#ff9a3c',
+      blurb: 'No outer edge. Built around one studio in particular, with the render path and the mode engineering shaped to your work.',
+      unlocks: ['Everything in Ultimate', 'Unlimited seats', 'Private cloud or on-prem render', 'Bespoke mode engineering',
+                'Named solutions engineer', 'Unlimited API calls', 'SSO and SCIM provisioning', 'Audit log and role controls',
+                'Custom data residency', 'White-label delivery', 'Onboarding and team training', 'Security review and DPA',
+                '99.9% uptime agreement']
+    }
+  };
+
+  const asked = new URLSearchParams(location.search).get('plan');
+  const planId = asked in PLANS ? asked : 'pro';
+  const plan = PLANS[planId];
+  let cycle = 'monthly';
+
+  const inr = n => '₹' + n.toLocaleString('en-IN');
+  const $ = id => document.getElementById(id);
+  // Mirrors the server: a year pays for ten months rather than twelve.
+  const priceOf = c => (c === 'annual' ? plan.monthly * 10 : plan.monthly);
+
+  const renewsOn = () => {
+    const d = new Date();
+    if (cycle === 'annual') d.setFullYear(d.getFullYear() + 1); else d.setMonth(d.getMonth() + 1);
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+
+  // The page adopts the tier's own accent, so checkout matches the card the
+  // visitor just came from.
+  document.documentElement.style.setProperty('--gold', plan.accent);
+
+  document.title = plan.name + ' — Checkout — Event Horizon';
+  $('name').textContent = plan.name;
+  $('blurb').textContent = plan.blurb;
+  $('unlocks').innerHTML = '<b>What this unlocks</b>' + plan.unlocks.map(u => `<li>${u}</li>`).join('');
+  if (plan.badge) { $('plan-badge').textContent = plan.badge; $('plan-badge').hidden = false; }
+
+  const pay = $('pay');
+  const note = $('note');
+
+  function render() {
+    const total = priceOf(cycle);
+    // The listed price already carries GST, so the base is worked back out of it.
+    const base = Math.round(total / 1.18);
+    const annual = cycle === 'annual';
+
+    $('badge').textContent = annual ? 'Annual' : 'Monthly';
+    $('rate').textContent = annual
+      ? inr(plan.monthly * 10) + ' / year'
+      : inr(plan.monthly) + ' / month';
+    $('sum-plan').textContent = plan.name + ' · ' + (annual ? 'Annual' : 'Monthly');
+    $('sub-label').textContent = plan.name + (annual ? ' · 12 months' : ' subscription');
+    $('sub').textContent = inr(base);
+    $('gst').textContent = inr(total - base);
+    $('saved-line').hidden = !annual;
+    $('saved').textContent = '−' + inr(plan.monthly * 2);
+    $('total').textContent = inr(total);
+    $('btn-monthly').setAttribute('aria-pressed', String(!annual));
+    $('btn-annual').setAttribute('aria-pressed', String(annual));
+    $('cycle-note').textContent = annual
+      ? 'Two months free, billed once a year.'
+      : 'Pay annually and the year costs ten months, not twelve.';
+    idle();
+    say('Renews ' + renewsOn() + '. Cancel any time before then.');
+  }
+
+  const idle = () => { pay.disabled = false; pay.textContent = 'Pay ' + inr(priceOf(cycle)); };
+  const say = (msg, cls = 'note') => { note.className = cls; note.textContent = msg; idle(); };
+  const fail = msg => say(msg, 'note error');
+
+  $('btn-monthly').addEventListener('click', () => { cycle = 'monthly'; render(); });
+  $('btn-annual').addEventListener('click', () => { cycle = 'annual'; render(); });
+  render();
+
+  pay.addEventListener('click', async () => {
+    pay.disabled = true;
+    pay.textContent = 'Opening Razorpay…';
+    note.className = 'note';
+
+    let order;
+    try {
+      // The server owns the amount — this only names the plan and the cycle.
+      const res = await fetch('/api/payments/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: planId, cycle })
+      });
+      order = await res.json();
+      if (!res.ok) throw new Error(order.error || 'Order failed');
+    } catch (err) {
+      return fail('Could not start the payment — the API on :5000 needs to be running. (' + err.message + ')');
+    }
+
+    const rzp = new Razorpay({
+      key: order.keyId,             // public key id, handed over by the server
+      order_id: order.orderId,
+      amount: order.amount,
+      currency: order.currency,
+      name: 'Event Horizon',
+      description: order.plan + ' · ' + order.cycle + ' subscription',
+      theme: { color: plan.accent, backdrop_color: '#000000' },
+      modal: { ondismiss: () => say('Payment cancelled — nothing was charged.') },
+      handler: async (r) => {
+        pay.textContent = 'Verifying…';
+        try {
+          // A success callback in the browser proves nothing on its own; the
+          // server re-signs it before we call the tier active.
+          const res = await fetch('/api/payments/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(r)
+          });
+          const out = await res.json();
+          if (!out.verified) throw new Error(out.error || 'Verification failed');
+
+          document.body.classList.add('paid');
+          $('step-pay').className = 'done';
+          $('step-done').className = 'now';
+          $('done-line').textContent = plan.name + ' is active until ' + renewsOn() + '. A receipt is on its way to your inbox.';
+          $('receipt').textContent = 'Payment ' + out.paymentId + ' · Order ' + r.razorpay_order_id;
+        } catch (err) {
+          fail('Payment went through but could not be verified: ' + err.message);
+        }
+      }
+    });
+
+    rzp.on('payment.failed', e => fail(e.error.description || 'The payment did not go through.'));
+    rzp.open();
+    idle();
+  });
+</script>
+</body>
+</html>
