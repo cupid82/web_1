@@ -245,9 +245,14 @@
       googleLabel.textContent = 'Redirecting…';
       say('');
 
-      const { error } = await supabase.auth.signInWithOAuth({
+      // Google answers 403 rather than render its sign-in inside a frame, and
+      // the landing page shows these experiences in one. So take the URL from
+      // Supabase instead of letting it redirect, and send the top-level window
+      // there. In an unframed page window.top is window, so this is the same
+      // navigation either way.
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: LAB_URL },
+        options: { redirectTo: LAB_URL, skipBrowserRedirect: true },
       });
 
       if (error) {
@@ -255,7 +260,10 @@
         google.disabled = false;
         googleLabel.textContent = 'Continue with Google';
         say(error.message);
+        return;
       }
+
+      window.top.location.href = data.url;
     });
   }
 </script>
