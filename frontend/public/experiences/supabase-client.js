@@ -21,6 +21,11 @@ export function isConfigured() {
 export const LAB_URL = new URL('./work/celestia-lab.html', import.meta.url).href;
 export const AUTH_URL = new URL('./work/celestia-auth.html', import.meta.url).href;
 
+// Where a finished Google sign-in lands: the app's main page. Read off the
+// current origin so the same code works on localhost and on the deployed site
+// (each origin still has to be listed in Supabase's Redirect URLs).
+export const HOME_URL = location.origin;
+
 let client;
 
 // Loaded from the CDN on first use — same approach as the fonts these pages

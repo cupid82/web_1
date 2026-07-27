@@ -174,20 +174,40 @@ listed under Test users** in Google Cloud, or Google answers "Access blocked".
 ## The two redirect settings
 
 These hold *different* URLs — the part that's easy to get wrong. The chain is
-`your page → Supabase → Google → Supabase → your lab page`, so Google only ever
+`your page → Supabase → Google → Supabase → the main page`, so Google only ever
 talks to Supabase and never to localhost.
 
-| Where | Setting | Value |
+| Where | Setting | Value (verified 2026-07-27) |
 |-------|---------|-------|
 | Google Cloud → Credentials | Authorized **redirect URIs** | `https://rxvehiosolktuunswiit.supabase.co/auth/v1/callback` |
-| Supabase → Auth → URL Configuration | Site URL | `http://localhost:5173` |
-| Supabase → Auth → URL Configuration | Redirect URLs | `http://localhost:5173/experiences/work/celestia-lab.html` |
+| Supabase → Auth → URL Configuration | Site URL | `http://localhost:3000` — **the GoTrue default, never changed** |
+| Supabase → Auth → URL Configuration | Redirect URLs | accepts `http://localhost:5173` and any path under it. **Rejects the deployed origin.** |
 
 Google Cloud's "Authorized JavaScript origins" is unused by this flow — leave
 it alone.
 
-**Serving from a new origin** (a tunnel, a deploy) only needs a new entry in
-Supabase's Redirect URLs. Google Cloud never changes.
+Sign-in comes back to **the origin the user was already on** (`HOME_URL` in
+`supabase-client.js` is just `location.origin`), so every origin the site is
+served from needs its own entry in Supabase's Redirect URLs. Google Cloud never
+changes.
+
+> A redirect that is *not* allowlisted does not error. Supabase silently swaps
+> it for the **Site URL** — and the Site URL here is still `http://localhost:3000`,
+> where nothing has ever listened. That is the whole explanation for the
+> recurring `ERR_CONNECTION_REFUSED` on a dead localhost port after choosing a
+> Google account: it means the origin you signed in from is not allowlisted.
+> Signing in on the deployed site has never worked for this reason.
+
+**Two dashboard changes fix it**, and neither can be made from code — Supabase
+project config needs the dashboard or a Management API token, and no such token
+exists in this repo:
+
+1. Redirect URLs → add `https://web1.amithd252.workers.dev/**`
+2. Site URL → `https://web1.amithd252.workers.dev`
+
+Setting the Site URL matters on its own: it is the fallback, so getting it off
+`localhost:3000` turns every future misconfiguration from a dead port into a
+landing on the live site.
 
 ## Files
 
@@ -195,7 +215,7 @@ Supabase's Redirect URLs. Google Cloud never changes.
 |------|------|
 | `frontend/public/experiences/supabase-client.js` | credentials + shared client, loaded from CDN |
 | `.../work/celestia.html` | "Enter the lab" button that starts the flow |
-| `.../work/celestia-auth.html` | sign-in page, Continue with Google |
+| `.../work/celestia-auth.html` | sign-in page — email/password opens the lab, Google returns to the main page |
 | `.../work/celestia-lab.html` | gated page — checks session, bounces to sign-in without one |
 
 ## Health check without a browser
@@ -208,6 +228,27 @@ curl -s -H "apikey: <anon key>" \
 ```
 
 Look for `"google": true` and `"disable_signup": false`.
+
+## Reading the redirect allowlist without the dashboard
+
+The allowlist itself is not exposed by any API, but `/auth/v1/verify` validates
+`redirect_to` exactly like the OAuth callback does — an allowlisted URL gets the
+error handed back to it, a rejected one is swapped for the Site URL. So the
+`Location` header answers "is this origin allowed?" in one request:
+
+```bash
+curl -si "https://rxvehiosolktuunswiit.supabase.co/auth/v1/verify\
+?token=probe&type=signup&redirect_to=<url>" | grep -i ^location
+```
+
+Comes back as `<url>` → allowlisted. Comes back as `http://localhost:3000` →
+rejected. Use it to confirm a dashboard change actually took, instead of
+signing in and guessing.
+
+This cannot be done from the browser: the redirect chain is cross-origin, so
+CORS blocks the response and the page cannot tell the two outcomes apart. Any
+"warn the user before sending them to Google" guard is therefore impossible —
+it was tried and it fails on both allowed and rejected origins.
 
 ---
 
@@ -238,15 +279,22 @@ experiences/
 
 ```
 Landing (scroll-experience-v3, full-screen iframe)
-   └─ "Get started" ─▶ username prompt ─▶ save ─▶ Welcome scroll
+   └─ Celestia ─▶ "Enter the lab" ─▶ Google ─▶ back to the main page
+                                                 └─ 5 onboarding panels (once)
+                                                 └─ account chip, top right
 ```
 
-- `src/pages/Landing.jsx` hosts v3 in an iframe as the front door. Its CTA
-  posts a message up to the app, which starts the username flow. Returning
-  visitors (username already saved) skip the landing.
-- `src/pages/Gallery.jsx` — the **✦ Designs** hub, opens any experience in a
-  new tab.
-- **Reset** clears the saved username and returns to the landing.
+- `src/pages/Landing.jsx` hosts v3 in an iframe as the front door. Signed out,
+  that is all there is — the front door is never gated.
+- `src/App.jsx` picks the session up when Google returns. It loads the Supabase
+  client from `/experiences/supabase-client.js` **at runtime** (`@vite-ignore`
+  on the dynamic import) rather than bundling a second copy, so the app and the
+  static pages share one client and one stored session.
+- `src/pages/Onboarding.jsx` — five panels, username first, shown once per
+  account and remembered under `onboarding:<user id>` in `localStorage`. Only
+  the username is sent to the backend; the four answers stay on the machine.
+- The account chip (avatar + name, **Sign out** underneath) is the only thing
+  the app draws over the landing.
 
 ---
 
@@ -385,8 +433,12 @@ Found with a puppeteer `elementFromPoint` grid sweep, not by reading the code.
 Cloudflare shipped unbuilt source. `frontend/dist` is gitignored, so the build
 *must* run on their side.
 
-**Sign-in silently doing nothing.** Almost always the port. 5173 is in the
-Supabase redirect allowlist; anything else fails without an error worth reading.
+**Sign-in landing on a dead `localhost` port.** `ERR_CONNECTION_REFUSED` right
+after picking a Google account means the origin you signed in from is not in
+Supabase's redirect allowlist, so it fell back to the Site URL —
+`http://localhost:3000`, where nothing runs. Not a Google problem, not a code
+problem: §5 has the two dashboard settings and the one-line probe that proves
+which origins are accepted.
 
 **"Access blocked" from Google.** Consent screen is in Testing — the account
 isn't in the Test users list.

@@ -149,7 +149,7 @@
   </main>
 
 <script type="module">
-  import { getSupabase, isConfigured, LAB_URL } from '../supabase-client.js';
+  import { getSupabase, isConfigured, LAB_URL, HOME_URL } from '../supabase-client.js';
 
   const form = document.getElementById('form');
   const nameField = document.getElementById('name-field');
@@ -250,9 +250,11 @@
       // Supabase instead of letting it redirect, and send the top-level window
       // there. In an unframed page window.top is window, so this is the same
       // navigation either way.
+      // Google hands back to the main page, not the lab: the app picks the
+      // session up there and starts the onboarding panels.
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: LAB_URL, skipBrowserRedirect: true },
+        options: { redirectTo: HOME_URL, skipBrowserRedirect: true },
       });
 
       if (error) {
