@@ -229,7 +229,7 @@
     let displayRadius = 0;           // lerps toward goalRadius
     let featherRatio = 0.42;         // set by spotlight mode
     let pinnedFull = false;          // Full Bloom locks the reveal open
-    let pulseUntil = 0, pulseRadius = 0;
+    let pulseUntil = 0, pulseStart = 0;
 
     function applyFeather() {
       root.style.setProperty('--spot-feather', Math.max(2, Math.round(sliderRadius * featherRatio)) + 'px');
@@ -295,7 +295,6 @@
       pulseUntil = performance.now() + 1600;
       pulseStart = performance.now();
     });
-    let pulseStart = 0;
 
     monolith.addEventListener('pointerenter', (e) => {
       hovered = true;

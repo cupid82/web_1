@@ -23,15 +23,14 @@
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { height:100%; }
   body { background:var(--bg); color:var(--ivory); font-family:'Inter',system-ui,sans-serif; font-weight:300;
-    line-height:1.7; -webkit-font-smoothing:antialiased; overflow-x:hidden; transition:background .9s ease; }
+    line-height:1.7; -webkit-font-smoothing:antialiased; overflow-x:hidden; }
   a { color:var(--accent-2); text-decoration:none; transition:color .4s ease; }
   a:hover { color:#fff; }
 
   /* Ambient wash, then crisp rules laid over the top of it */
   .ambient { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
   .wash { position:absolute; width:900px; height:900px; top:-260px; right:-200px; border-radius:50%;
-    background:radial-gradient(circle,var(--accent),transparent 70%); filter:blur(160px); opacity:0.13;
-    transition:background .9s ease; }
+    background:radial-gradient(circle,var(--accent),transparent 70%); filter:blur(160px); opacity:0.13; }
   .wash.b { top:auto; right:auto; bottom:-320px; left:-240px; width:760px; height:760px;
     background:radial-gradient(circle,var(--accent-2),transparent 70%); opacity:0.1; }
   .rules { position:absolute; inset:0;
@@ -57,7 +56,7 @@
 
   .copy { display:flex; flex-direction:column; gap:1.15rem; }
   .kicker { display:flex; align-items:center; gap:0.8rem; font-size:0.7rem; font-weight:500;
-    letter-spacing:0.34em; text-transform:uppercase; color:var(--accent); transition:color .6s ease; }
+    letter-spacing:0.34em; text-transform:uppercase; color:var(--accent); }
   .kicker::before { content:''; width:34px; height:1px; background:linear-gradient(90deg,var(--accent),transparent); }
   h1 { font-family:'Playfair Display',Georgia,serif; font-weight:500; font-style:italic;
     font-size:clamp(2.4rem,6vw,4.2rem); line-height:1; letter-spacing:0.01em; color:#f8f4ec; }
@@ -79,7 +78,6 @@
 
   .dial { width:100%; }
   .dial svg { width:100%; height:auto; display:block; overflow:visible; }
-  .dial circle, .dial line { transition:stroke .7s ease, fill .7s ease; }
   .ring-far { fill:none; stroke:var(--line); stroke-width:1; }
   .ticks { fill:none; stroke:var(--accent); stroke-width:9; stroke-dasharray:1.6 13.27; opacity:0.45; }
   .ring-spin { fill:none; stroke:var(--accent-2); stroke-width:1.2; stroke-dasharray:24 16; opacity:0.7;

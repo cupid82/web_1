@@ -833,10 +833,10 @@
     if (active) { active.stop(); canvases[active.name].style.display = 'none'; }
     active = instances[name];
     canvases[name].style.display = 'block';
-    // Water is a light page, Ink a dark one. Only the theme class is touched —
-    // assigning className outright would take the ring cursor's class with it.
+    // Water is a light page, Ink a dark one — and Ink is what :root already
+    // holds, so only the water class is toggled. Toggling rather than assigning
+    // className, which would take the ring cursor's class with it.
     document.body.classList.toggle('t-water', name === 'water');
-    document.body.classList.toggle('t-ink', name === 'ink');
     active.start();
     buttons.forEach(b => {
       const on = b.dataset.mode === name;

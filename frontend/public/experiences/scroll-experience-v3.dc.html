@@ -197,7 +197,6 @@ class Component extends DCLogic {
     this._trailCanvas = null; this._trailReady = false;
     if (this._tickFn && window.gsap) window.gsap.ticker.remove(this._tickFn);
     if (this._ro) this._ro.disconnect();
-    if (this._renderer) { this._renderer.dispose(); this._renderer = null; }
     if (this._ctx && window.__sxCtx3 === this._ctx) { this._ctx.revert(); window.__sxCtx3 = null; }
     this._ctx = null;
   }

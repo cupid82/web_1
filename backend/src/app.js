@@ -2,11 +2,9 @@ import express from 'express';
 import cors from 'cors';
 import routes from './routes/index.js';
 
-// This file BUILDS the Express app (middleware + routes) but does NOT start it.
-// Keeping "build the app" and "start the app" separate makes testing easier later.
+// Builds the Express app (middleware + routes) but does NOT start it.
 const app = express();
 
-// --- Middleware: runs on every request before it reaches a route ---
 // CORS decides which website origins are allowed to call this API.
 //   * CLIENT_URL (comma-separated) lists explicit allowed origins.
 //   * We also allow any device on the local network (localhost / 127.x /
@@ -39,10 +37,9 @@ app.use(
       return callback(new Error(`Origin not allowed by CORS: ${origin}`));
     },
   })
-); // allow the frontend to call this API
-app.use(express.json()); // parse incoming JSON request bodies
+);
+app.use(express.json());
 
-// --- Routes: all API endpoints are mounted under /api ---
 app.use('/api', routes);
 
 export default app;
