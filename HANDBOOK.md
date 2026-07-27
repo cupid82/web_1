@@ -180,8 +180,8 @@ talks to Supabase and never to localhost.
 | Where | Setting | Value (verified 2026-07-27) |
 |-------|---------|-------|
 | Google Cloud → Credentials | Authorized **redirect URIs** | `https://rxvehiosolktuunswiit.supabase.co/auth/v1/callback` |
-| Supabase → Auth → URL Configuration | Site URL | `http://localhost:3000` — **the GoTrue default, never changed** |
-| Supabase → Auth → URL Configuration | Redirect URLs | accepts `http://localhost:5173` and any path under it. **Rejects the deployed origin.** |
+| Supabase → Auth → URL Configuration | Site URL | `https://web1.amithd252.workers.dev` |
+| Supabase → Auth → URL Configuration | Redirect URLs | `https://web1.amithd252.workers.dev`, `https://web1.amithd252.workers.dev/**`, `http://localhost:5173`, `http://localhost:5173/**` |
 
 Google Cloud's "Authorized JavaScript origins" is unused by this flow — leave
 it alone.
@@ -192,18 +192,39 @@ served from needs its own entry in Supabase's Redirect URLs. Google Cloud never
 changes.
 
 > A redirect that is *not* allowlisted does not error. Supabase silently swaps
-> it for the **Site URL** — and the Site URL here is still `http://localhost:3000`,
-> where nothing has ever listened. That is the whole explanation for the
-> recurring `ERR_CONNECTION_REFUSED` on a dead localhost port after choosing a
-> Google account: it means the origin you signed in from is not allowlisted.
-> Signing in on the deployed site has never worked for this reason.
+> it for the **Site URL**. That is the whole explanation for the recurring
+> `ERR_CONNECTION_REFUSED` on a dead localhost port after choosing a Google
+> account: it means the origin you signed in from is not allowlisted.
 
-**Two dashboard changes fix it**, and neither can be made from code — Supabase
-project config needs the dashboard or a Management API token, and no such token
-exists in this repo:
+**Fixed 2026-07-27.** Until then the allowlist was *empty* and the Site URL was
+still the GoTrue default `http://localhost:3000`, where nothing has ever
+listened — so signing in on the deployed site always died on that dead port,
+while localhost kept working. The reason localhost worked with an empty list:
+**Supabase implicitly permits localhost redirects**, so nothing had to be
+configured for local dev, and the missing entry only ever showed up in
+production.
 
-1. Redirect URLs → add `https://web1.amithd252.workers.dev/**`
-2. Site URL → `https://web1.amithd252.workers.dev`
+Both values were set through the Management API, which needs a personal access
+token (`sbp_…`, full-account — generate at Account → Access Tokens, revoke when
+done). No such token is stored in this repo, by design:
+
+```bash
+curl -X PATCH -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  https://api.supabase.com/v1/projects/rxvehiosolktuunswiit/config/auth \
+  -d '{"site_url":"…","uri_allow_list":"…"}'
+```
+
+`GET` the same endpoint to read the current values first and **merge** — a blind
+write drops the localhost entries. Don't dump the whole response into a
+transcript: it contains the Google client secret. Print only `site_url` and
+`uri_allow_list`.
+
+Two gotchas worth keeping:
+
+- `uri_allow_list` is one **comma-separated string**, not an array.
+- `/**` does not match a bare origin. `HOME_URL` is `location.origin`, which has
+  no trailing slash, so the origin needs its own entry alongside the glob.
 
 Setting the Site URL matters on its own: it is the fallback, so getting it off
 `localhost:3000` turns every future misconfiguration from a dead port into a
@@ -435,10 +456,15 @@ Cloudflare shipped unbuilt source. `frontend/dist` is gitignored, so the build
 
 **Sign-in landing on a dead `localhost` port.** `ERR_CONNECTION_REFUSED` right
 after picking a Google account means the origin you signed in from is not in
-Supabase's redirect allowlist, so it fell back to the Site URL —
-`http://localhost:3000`, where nothing runs. Not a Google problem, not a code
-problem: §5 has the two dashboard settings and the one-line probe that proves
-which origins are accepted.
+Supabase's redirect allowlist, so it fell back to the Site URL. Not a Google
+problem, not a code problem — and rebuilding or redeploying cannot help, because
+the Worker is not in the OAuth chain at all. Fixed 2026-07-27 by allowlisting the
+deployed origin; if it reappears on a *new* origin, §5 has the Management API
+call and the one-line probe that proves which origins are accepted.
+
+Symptom worth recognising: **working on localhost but not on the live site** is
+this bug, not a deploy failure. Supabase implicitly allows localhost, so local
+dev passes even when the allowlist is empty.
 
 **"Access blocked" from Google.** Consent screen is in Testing — the account
 isn't in the Test users list.
