@@ -38,20 +38,27 @@ out. Don't re-raise it.
 saas folder/
 ├── frontend/              # React + Vite SPA
 │   ├── src/
-│   │   ├── pages/         # Landing.jsx, Gallery.jsx
-│   │   ├── components/    # ScrollBackground.jsx, ScrollPath.jsx
-│   │   └── services/api.js
+│   │   ├── pages/         # Landing.jsx, Onboarding.jsx, Profile.jsx
+│   │   ├── services/api.js
+│   │   └── App.jsx, main.jsx, index.css
 │   ├── public/experiences/  # the design pages (see §6)
 │   └── vite.config.js
 ├── backend/               # Express API — local dev only
+│   └── src/               # app.js, server.js, routes/, controllers/
 ├── worker/index.js        # Cloudflare Worker: serves the build + /api routes
 ├── wrangler.jsonc         # Cloudflare deploy config
 ├── package.json           # root: only a "build" script for Cloudflare
-└── HANDBOOK.md            # you are here
+├── start.ps1              # opens both dev servers in their own windows
+├── HANDBOOK.md            # you are here
+└── PLAYBOOK.md            # what carries forward to the next project
 ```
 
 Frontend and backend are two independent apps with their own `package.json`,
 talking over HTTP.
+
+A folder exists only once something lives in it — no empty scaffold dirs held
+open with `.gitkeep`. Create `components/`, `hooks/`, `models/` and friends when
+the first real file goes in.
 
 ---
 
@@ -284,17 +291,26 @@ experiences/
 ├── support.js                     # the DC runtime the .dc.html pages boot on
 ├── image-slot.js                  # <image-slot> custom element
 ├── supabase-client.js             # shared auth client
-├── website-frontend.dc.html       # onboarding flow (design reference)
-├── scroll-experience.dc.html      # W.1 studio landing — v1
-├── scroll-experience-v2.dc.html   # v2 (glass prism, violet)
-├── scroll-experience-v3.dc.html   # v3 (starfield warp) — the live landing
-├── stellar-scroll-standalone.html # v3 exported as one file
+├── scroll-experience-v3.dc.html   # starfield warp — the live landing
+├── start.html                     # "Start" from the landing
+├── media/                         # work-1…4.jpg — the landing's card art
 └── work/
     ├── celestia.html              # → auth → lab (gated, see §5)
-    ├── event-horizon.html         # + modes room, subscription
+    ├── celestia-auth.html
+    ├── celestia-lab.html
+    ├── event-horizon.html         # → modes, subscription, checkout
+    ├── event-horizon-modes.html
+    ├── event-horizon-subscription.html
+    ├── event-horizon-checkout.html
     ├── higanbana.html             # spotlight reveal, glass-cube specimen mode
-    └── lumen-vale.html            # WebGL water / luminous ink modes
+    ├── lumen-vale.html            # WebGL water / luminous ink modes
+    └── media/                     # the images higanbana.html reveals
 ```
+
+The three shared scripts stay at the top of `experiences/`: every page reaches
+them with a fixed relative path, and `App.jsx` loads `supabase-client.js` from
+`/experiences/supabase-client.js` at runtime. Images live in a `media/` folder
+beside the pages that use them.
 
 ## App flow
 

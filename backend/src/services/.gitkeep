@@ -1,2 +1,0 @@
-# Services hold reusable business logic (e.g. sending email, charging a payment).
-# Controllers call services so the same logic can be reused and tested in isolation.

@@ -1,2 +1,0 @@
-# Middleware are functions that run between the request and the response
-# (e.g. checking authentication, logging, error handling).

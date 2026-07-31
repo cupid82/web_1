@@ -186,8 +186,8 @@
           <span class="tag tag-bot" id="coords">X: 0 &middot; Y: 0</span>
 
           <div class="rock-stage" id="rockStage">
-            <img class="rock rock-base" src="./higanbana-bare.png" alt="Bare limestone spire" draggable="false">
-            <img class="rock rock-reveal" src="./higanbana-moss.jpg" alt="Mossy blooming spire" draggable="false">
+            <img class="rock rock-base" src="./media/higanbana-bare.png" alt="Bare limestone spire" draggable="false">
+            <img class="rock rock-reveal" src="./media/higanbana-moss.jpg" alt="Mossy blooming spire" draggable="false">
           </div>
 
           <div class="lens"></div>
@@ -216,8 +216,8 @@
     const specFormation = document.getElementById('specFormation');
     const specFlora = document.getElementById('specFlora');
     const SPECIMENS = {
-      limestone: { bare: './higanbana-bare.png', lush: './higanbana-moss.jpg', tag: 'Specimen · Higanbana', formation: 'Karst Pillar N°09', flora: 'Spider Lily & Moss', square: false },
-      cube: { bare: './cube-bare.jpg', lush: './cube-green.jpg', tag: 'Specimen · Prisma', formation: 'Prism Lattice N°04', flora: 'Wild Moss & Ivy', square: true }
+      limestone: { bare: './media/higanbana-bare.png', lush: './media/higanbana-moss.jpg', tag: 'Specimen · Higanbana', formation: 'Karst Pillar N°09', flora: 'Spider Lily & Moss', square: false },
+      cube: { bare: './media/cube-bare.jpg', lush: './media/cube-green.jpg', tag: 'Specimen · Prisma', formation: 'Prism Lattice N°04', flora: 'Wild Moss & Ivy', square: true }
     };
     let spec = SPECIMENS.limestone;
     Object.values(SPECIMENS).forEach((s) => { new Image().src = s.bare; new Image().src = s.lush; });
