@@ -13,8 +13,10 @@
      variables and the mode manager swaps the class on <body>. */
   :root { --fg:#f5f5f0; --dim:rgba(245,245,240,0.42); --page:#0b0a10;
     --pill:rgba(18,16,26,0.5); --pill-line:rgba(180,170,255,0.22); }
-  body.t-water { --fg:#0c2b2a; --dim:rgba(12,43,42,0.6); --page:#b9e7e0;
-    --pill:rgba(255,255,255,0.44); --pill-line:rgba(12,43,42,0.2); }
+  /* --page has to be the shader's own field colour: it is what shows for the
+     frame before the canvas paints, and behind it if a GL context is refused. */
+  body.t-water { --fg:#251b44; --dim:rgba(37,27,68,0.58); --page:#d3c6ef;
+    --pill:rgba(255,255,255,0.44); --pill-line:rgba(37,27,68,0.2); }
 
   * { box-sizing: border-box; }
   /* One screen, no scroll. */
@@ -212,10 +214,10 @@
       gain: 1.0, lattice: 1.0,
     },
     water: {
-      base: [0.725, 0.906, 0.878],    // bright turquoise cut with white
-      a: [-0.300, -0.075, -0.040],    // deeper turquoise where the noise banks
-      b: [ 0.150,  0.035, -0.130],    // warm sand, for the light on the shallows
-      c: [ 0.190,  0.115,  0.135],    // near-white foam at the crossings
+      base: [0.827, 0.776, 0.937],    // light lavender, near enough to white to stay bright
+      a: [-0.230, -0.290, -0.090],    // violet where the noise banks
+      b: [ 0.115, -0.100,  0.020],    // rose, for the warm light between the banks
+      c: [ 0.140,  0.150,  0.110],    // near-white bloom at the crossings
       gain: 1.0, lattice: -1.15,
     },
   };
@@ -377,6 +379,68 @@
       gl_FragColor = vec4(texture2D(uVelocity, vUv).xy - vec2(R - L, T - B), 0.0, 1.0);
     }`;
 
+  /* One stable-fluids step. Velocity gets its swirl back from the vorticity
+     pass, is made divergence-free by a few Jacobi sweeps on the pressure, and
+     then carries both itself and the dye along. Ink shows that dye directly
+     and Water reads it back through the surface, but the solver underneath is
+     the same one, so it lives out here instead of in either of them. */
+  function fluidStep(kit, progs, rt, dt, cfg) {
+    const { gl, blit } = kit;
+    const tx = rt.velocity.texelX, ty = rt.velocity.texelY;
+
+    progs.curl.bind();
+    gl.uniform2f(progs.curl.u.texelSize, tx, ty);
+    gl.uniform1i(progs.curl.u.uVelocity, rt.velocity.read.attach(0));
+    blit(rt.curl);
+
+    progs.vorticity.bind();
+    gl.uniform2f(progs.vorticity.u.texelSize, tx, ty);
+    gl.uniform1i(progs.vorticity.u.uVelocity, rt.velocity.read.attach(0));
+    gl.uniform1i(progs.vorticity.u.uCurl, rt.curl.attach(1));
+    gl.uniform1f(progs.vorticity.u.curl, cfg.curl);
+    gl.uniform1f(progs.vorticity.u.dt, dt);
+    blit(rt.velocity.write); rt.velocity.swap();
+
+    progs.divergence.bind();
+    gl.uniform2f(progs.divergence.u.texelSize, tx, ty);
+    gl.uniform1i(progs.divergence.u.uVelocity, rt.velocity.read.attach(0));
+    blit(rt.divergence);
+
+    progs.clear.bind();
+    gl.uniform1i(progs.clear.u.uTexture, rt.pressure.read.attach(0));
+    gl.uniform1f(progs.clear.u.value, cfg.pressureDecay);
+    blit(rt.pressure.write); rt.pressure.swap();
+
+    progs.pressure.bind();
+    gl.uniform2f(progs.pressure.u.texelSize, tx, ty);
+    gl.uniform1i(progs.pressure.u.uDivergence, rt.divergence.attach(0));
+    for (let i = 0; i < cfg.pressureIterations; i++) {
+      gl.uniform1i(progs.pressure.u.uPressure, rt.pressure.read.attach(1));
+      blit(rt.pressure.write); rt.pressure.swap();
+    }
+
+    progs.gradient.bind();
+    gl.uniform2f(progs.gradient.u.texelSize, tx, ty);
+    gl.uniform1i(progs.gradient.u.uPressure, rt.pressure.read.attach(0));
+    gl.uniform1i(progs.gradient.u.uVelocity, rt.velocity.read.attach(1));
+    blit(rt.velocity.write); rt.velocity.swap();
+
+    progs.advect.bind();
+    gl.uniform2f(progs.advect.u.texelSize, tx, ty);
+    gl.uniform1f(progs.advect.u.dt, dt);
+    gl.uniform2f(progs.advect.u.srcTexelSize, tx, ty);
+    gl.uniform1i(progs.advect.u.uVelocity, rt.velocity.read.attach(0));
+    gl.uniform1i(progs.advect.u.uSource, rt.velocity.read.attach(0));
+    gl.uniform1f(progs.advect.u.dissipation, cfg.decayV);
+    blit(rt.velocity.write); rt.velocity.swap();
+
+    gl.uniform2f(progs.advect.u.srcTexelSize, rt.density.texelX, rt.density.texelY);
+    gl.uniform1i(progs.advect.u.uVelocity, rt.velocity.read.attach(0));
+    gl.uniform1i(progs.advect.u.uSource, rt.density.read.attach(1));
+    gl.uniform1f(progs.advect.u.dissipation, cfg.decayD);
+    blit(rt.density.write); rt.density.swap();
+  }
+
   /* The shell both modes sit in: the GL kit, the canvas sizing, the pointer
      and the frame loop. A stroke is handed over as the whole segment the
      cursor covered in one frame, which is what lets a mode lay one unbroken
@@ -470,8 +534,34 @@
       EDGE: 0.94,         // extra damping in the border band, where waves are absorbed
       STEP_HZ: 400,       // fixed step rate, so ripples travel at the same speed anywhere
       RADIUS: 0.0006,     // the cursor's footprint on the surface — small, for tight rings
-      PRESS: 1.4,         // how far down it holds the surface
-      GRIP: 0.5,          // ...and how much of that gap it closes per frame
+      PRESS: 1.0,         // how far down it holds the surface
+      GRIP: 0.4,          // ...and how much of that gap it closes per frame
+      SPEED: 1.1,         // cursor speed, in screens per second, that earns the full grip
+      /* The lit trail, on the same solver Luminous Ink runs: the cursor pushes
+         velocity into a fluid, the fluid carries the light, and the light is
+         read back *through* the surface rather than laid over it. Light that
+         merely faded where it was put sat on the page like a lamp behind the
+         water; carried by a flow, it belongs to the water. */
+      TRAIL_FORCE: 4200,             // how hard a stroke shoves the fluid
+      TRAIL_RADIUS: 0.0022,          // the stroke's footprint in the fluid
+      TRAIL_DEPOSIT: 0.15,           // how much light it leaves behind
+      TRAIL_DISSIPATION: 0.982,      // per frame at 60fps
+      TRAIL_VEL_DISSIPATION: 0.988,
+      TRAIL_CURL: 11,                // gentle swirls, a little calmer than Ink's
+      TRAIL_PRESSURE_DECAY: 0.99,
+      TRAIL_PRESSURE_ITERATIONS: 6,
+      /* What the fluid carries is thickness, not light. A lens is the whole
+         effect: the fold bends what lies under it, gathers the page's own
+         light where it stretches and thins it where it packs, and splits the
+         three channels at its edges. Light added on top only ever washes the
+         page out — which is exactly what it looked like. */
+      TRAIL_REFRACT: 0.55,           // how far the fold drags what is under it
+      TRAIL_DISPERSION: 1.45,        // how far apart the channels are pulled at its edges
+      TRAIL_FACET: 2.6,              // how much crisper the lattice reads inside the fold —
+                                     // smooth colour alone barely shows a bend, so the
+                                     // structure is what makes the glass legible
+      TRAIL_SLOPE: 26.0,             // fold slope → normal, for the sheen
+      TRAIL_SHEEN: 0.26,             // and how much light that sheen catches
       /* The four below are how strongly the surface shows, and they are the
          dials to turn if the water is reading too loud or too faint. They
          read it one cell at a time, so a finer grid hands them smaller
@@ -484,20 +574,54 @@
       GLINT: 0.18,
     };
     let kit = null, progs = null, state = null, texel = [0, 0], carry = 0;
+    // The trail's own fluid, laid out exactly as Ink lays its own out.
+    const rt = {};
+
+    function splat(x0, y0, x1, y1, dx, dy, color) {
+      const { gl, blit } = kit;
+      const p = progs.splat;
+      p.bind();
+      gl.uniform1f(p.u.aspectRatio, canvas.width / canvas.height);
+      gl.uniform2f(p.u.prevPoint, x0, y0);
+      gl.uniform2f(p.u.point, x1, y1);
+      gl.uniform1f(p.u.radius, CFG.TRAIL_RADIUS);
+      gl.uniform3f(p.u.color, dx, dy, 0.0);
+      gl.uniform1i(p.u.uTarget, rt.velocity.read.attach(0));
+      blit(rt.velocity.write); rt.velocity.swap();
+      gl.uniform3f(p.u.color, color[0], color[1], color[2]);
+      gl.uniform1i(p.u.uTarget, rt.density.read.attach(0));
+      blit(rt.density.write); rt.density.swap();
+    }
 
     return createStage(canvas, {
       name: 'water',
 
       onResize(k, aspect) {
         kit = k;
-        const { gl, program, createDoubleFBO } = kit;
+        const { gl, program, createFBO, createDoubleFBO, simSize } = kit;
         const h = CFG.ROWS, w = Math.round(h * aspect);
         texel = [1 / w, 1 / h];
         // r = the surface now, g = the surface one step ago. Those two are the
         // entire state the wave equation needs to carry forward.
         state = createDoubleFBO(w, h, gl.RG16F, gl.RG);
+        // The wave grid and the fluid grid are different sizes and neither
+        // wants the other's resolution, so the trail gets its own targets.
+        const s = simSize();
+        rt.density = createDoubleFBO(s.w * SIM.DYE_SCALE, s.h * SIM.DYE_SCALE, gl.RGBA16F, gl.RGBA);
+        rt.velocity = createDoubleFBO(s.w, s.h, gl.RG16F, gl.RG);
+        rt.divergence = createFBO(s.w, s.h, gl.R16F, gl.RED);
+        rt.curl = createFBO(s.w, s.h, gl.R16F, gl.RED);
+        rt.pressure = createDoubleFBO(s.w, s.h, gl.R16F, gl.RED);
         if (progs) return;
         progs = {
+          splat: program(SPLAT_FRAG),
+          advect: program(ADVECT_FRAG),
+          divergence: program(DIVERGENCE_FRAG),
+          curl: program(CURL_FRAG),
+          vorticity: program(VORTICITY_FRAG),
+          clear: program(CLEAR_FRAG),
+          pressure: program(PRESSURE_FRAG),
+          gradient: program(GRADIENT_FRAG),
           /* The cursor presses the surface *toward* -PRESS along the segment
              rather than adding to it, so resting on one spot cannot pump the
              sim full of energy. Both channels are set together, which means
@@ -541,8 +665,9 @@
                                   s.x, 0.0, 1.0);
             }`),
           display: program(HEAD + BACKDROP + `
-            uniform sampler2D uState; uniform vec2 texelSize;
+            uniform sampler2D uState, uTrail; uniform vec2 texelSize, uTrailTexel;
             uniform float uRefract, uCaustic, uSlope, uGlint;
+            uniform float uTrailRefract, uTrailDispersion, uTrailSlope, uTrailSheen, uTrailFacet;
             void main () {
               /* The screen is finer than the grid, so a four-tap gradient
                  shows the cells as facets. Reading the diagonals too — Sobel
@@ -565,8 +690,30 @@
               // Cells are square on screen, so the horizontal half of the
               // offset has to be divided by the aspect to stay square in uv.
               vec2 off = grad * uRefract / vec2(uRes.x / uRes.y, 1.0);
-              vec3 base = aurora(vUv + off);
-              base += vec3(lattice(vUv + off * 1.12), lattice(vUv + off), lattice(vUv + off * 0.88));
+
+              /* The trail is a lens, not a lamp. The fluid carries thickness,
+                 and the only thing thickness does is bend — so every bit of
+                 light in the trail is the page's own, gathered where the fold
+                 stretches and thinned where it packs. */
+              vec2 te = uTrailTexel;
+              vec2 tGrad = vec2(texture2D(uTrail, vUv + vec2(te.x, 0.0)).r
+                              - texture2D(uTrail, vUv - vec2(te.x, 0.0)).r,
+                                texture2D(uTrail, vUv + vec2(0.0, te.y)).r
+                              - texture2D(uTrail, vUv - vec2(0.0, te.y)).r) * uTrailRefract;
+
+              // The three channels take slightly different paths through the
+              // fold. That difference is the whole of the colour at its edges.
+              vec2 offR = off + tGrad * uTrailDispersion;
+              vec2 offG = off + tGrad;
+              vec2 offB = off + tGrad / uTrailDispersion;
+
+              vec3 base = vec3(aurora(vUv + offR).r, aurora(vUv + offG).g, aurora(vUv + offB).b);
+              // Inside the fold the lattice is drawn harder: bending smooth
+              // colour shows almost nothing, and it is the crisp structure
+              // going out of true that the eye reads as glass.
+              float facet = 1.0 + length(tGrad) * uTrailFacet / uTrailRefract;
+              base += vec3(lattice(vUv + offR * 1.12), lattice(vUv + offG),
+                           lattice(vUv + offB * 0.88)) * facet;
 
               // Caustics: a crest is a lens, so it gathers the light that went
               // through it and the trough behind it loses that light. This is
@@ -579,12 +726,17 @@
               vec3 n = normalize(vec3(-grad.x * uSlope, 1.0, -grad.y * uSlope));
               float glint = max(0.0, pow(max(dot(n, L), 0.0), 40.0) - pow(L.y, 40.0));
 
-              gl_FragColor = vec4(base + glint * uGlint, 1.0);
+              // The fold catches the same light the surface does — narrow, and
+              // only along the crease, so it never lifts the page as a whole.
+              vec3 tn = normalize(vec3(-tGrad.x * uTrailSlope, 1.0, -tGrad.y * uTrailSlope));
+              float sheen = max(0.0, pow(max(dot(tn, L), 0.0), 22.0) - pow(L.y, 22.0));
+
+              gl_FragColor = vec4(base + glint * uGlint + sheen * uTrailSheen, 1.0);
             }`),
         };
       },
 
-      onStroke(x0, y0, x1, y1) {
+      onStroke(x0, y0, x1, y1, dt, clock) {
         const { gl, blit } = kit;
         const p = progs.press;
         p.bind();
@@ -593,9 +745,22 @@
         gl.uniform2f(p.u.point, x1, y1);
         gl.uniform1f(p.u.radius, CFG.RADIUS);
         gl.uniform1f(p.u.depth, CFG.PRESS);
-        gl.uniform1f(p.u.grip, CFG.GRIP);
+        /* A frame the cursor merely drifted through carries the same segment as
+           one it swept, so pressing at full grip on both is what made the
+           surface answer a twitch as loudly as a stroke. Scaling by the speed
+           it actually travelled at leaves a drifting cursor barely troubling
+           the water and keeps the real waves for a deliberate sweep. */
+        const speed = Math.hypot(x1 - x0, y1 - y0) / dt;
+        const push = Math.min(1, speed / CFG.SPEED);
+        gl.uniform1f(p.u.grip, CFG.GRIP * push);
         gl.uniform1i(p.u.uState, state.read.attach(0));
         blit(state.write); state.swap();
+
+        // The same stroke shoves the fluid and leaves thickness in it, so the
+        // fold and the rings are always the record of one gesture.
+        const t = CFG.TRAIL_DEPOSIT * push;
+        splat(x0, y0, x1, y1,
+          (x1 - x0) * CFG.TRAIL_FORCE, (y1 - y0) * CFG.TRAIL_FORCE, [t, t, t]);
       },
 
       onFrame(dt, dpr, clock) {
@@ -618,6 +783,15 @@
           blit(state.write); state.swap();
         }
 
+        // The trail's fluid runs once a frame, on its own clock, the way Ink's does.
+        fluidStep(kit, progs, rt, dt, {
+          curl: CFG.TRAIL_CURL,
+          pressureDecay: CFG.TRAIL_PRESSURE_DECAY,
+          pressureIterations: CFG.TRAIL_PRESSURE_ITERATIONS,
+          decayD: Math.pow(CFG.TRAIL_DISSIPATION, dt * 60),
+          decayV: Math.pow(CFG.TRAIL_VEL_DISSIPATION, dt * 60),
+        });
+
         // Slope scales with the cell size, curvature with its square.
         const k = CFG.ROWS / CFG.REF_ROWS;
         const d = progs.display;
@@ -628,6 +802,13 @@
         gl.uniform1f(d.u.uCaustic, CFG.CAUSTIC * k * k);
         gl.uniform1f(d.u.uSlope, CFG.SLOPE * k);
         gl.uniform1f(d.u.uGlint, CFG.GLINT);
+        gl.uniform1i(d.u.uTrail, rt.density.read.attach(1));
+        gl.uniform2f(d.u.uTrailTexel, rt.density.texelX, rt.density.texelY);
+        gl.uniform1f(d.u.uTrailRefract, CFG.TRAIL_REFRACT);
+        gl.uniform1f(d.u.uTrailDispersion, CFG.TRAIL_DISPERSION);
+        gl.uniform1f(d.u.uTrailSlope, CFG.TRAIL_SLOPE);
+        gl.uniform1f(d.u.uTrailSheen, CFG.TRAIL_SHEEN);
+        gl.uniform1f(d.u.uTrailFacet, CFG.TRAIL_FACET);
         setBackdrop(gl, d, PALETTES.water, canvas, dpr, clock);
         blit(null);
       },
@@ -687,63 +868,6 @@
       blit(rt.density.write); rt.density.swap();
     }
 
-    function step(dt, decayD, decayV) {
-      const { gl, blit } = kit;
-      const tx = rt.velocity.texelX, ty = rt.velocity.texelY;
-
-      progs.curl.bind();
-      gl.uniform2f(progs.curl.u.texelSize, tx, ty);
-      gl.uniform1i(progs.curl.u.uVelocity, rt.velocity.read.attach(0));
-      blit(rt.curl);
-
-      progs.vorticity.bind();
-      gl.uniform2f(progs.vorticity.u.texelSize, tx, ty);
-      gl.uniform1i(progs.vorticity.u.uVelocity, rt.velocity.read.attach(0));
-      gl.uniform1i(progs.vorticity.u.uCurl, rt.curl.attach(1));
-      gl.uniform1f(progs.vorticity.u.curl, CFG.CURL);
-      gl.uniform1f(progs.vorticity.u.dt, dt);
-      blit(rt.velocity.write); rt.velocity.swap();
-
-      progs.divergence.bind();
-      gl.uniform2f(progs.divergence.u.texelSize, tx, ty);
-      gl.uniform1i(progs.divergence.u.uVelocity, rt.velocity.read.attach(0));
-      blit(rt.divergence);
-
-      progs.clear.bind();
-      gl.uniform1i(progs.clear.u.uTexture, rt.pressure.read.attach(0));
-      gl.uniform1f(progs.clear.u.value, CFG.PRESSURE_DECAY);
-      blit(rt.pressure.write); rt.pressure.swap();
-
-      progs.pressure.bind();
-      gl.uniform2f(progs.pressure.u.texelSize, tx, ty);
-      gl.uniform1i(progs.pressure.u.uDivergence, rt.divergence.attach(0));
-      for (let i = 0; i < CFG.PRESSURE_ITERATIONS; i++) {
-        gl.uniform1i(progs.pressure.u.uPressure, rt.pressure.read.attach(1));
-        blit(rt.pressure.write); rt.pressure.swap();
-      }
-
-      progs.gradient.bind();
-      gl.uniform2f(progs.gradient.u.texelSize, tx, ty);
-      gl.uniform1i(progs.gradient.u.uPressure, rt.pressure.read.attach(0));
-      gl.uniform1i(progs.gradient.u.uVelocity, rt.velocity.read.attach(1));
-      blit(rt.velocity.write); rt.velocity.swap();
-
-      progs.advect.bind();
-      gl.uniform2f(progs.advect.u.texelSize, tx, ty);
-      gl.uniform1f(progs.advect.u.dt, dt);
-      gl.uniform2f(progs.advect.u.srcTexelSize, tx, ty);
-      gl.uniform1i(progs.advect.u.uVelocity, rt.velocity.read.attach(0));
-      gl.uniform1i(progs.advect.u.uSource, rt.velocity.read.attach(0));
-      gl.uniform1f(progs.advect.u.dissipation, decayV);
-      blit(rt.velocity.write); rt.velocity.swap();
-
-      gl.uniform2f(progs.advect.u.srcTexelSize, rt.density.texelX, rt.density.texelY);
-      gl.uniform1i(progs.advect.u.uVelocity, rt.velocity.read.attach(0));
-      gl.uniform1i(progs.advect.u.uSource, rt.density.read.attach(1));
-      gl.uniform1f(progs.advect.u.dissipation, decayD);
-      blit(rt.density.write); rt.density.swap();
-    }
-
     return createStage(canvas, {
       name: 'ink',
 
@@ -797,7 +921,13 @@
       onFrame(dt, dpr, clock) {
         const { gl, blit } = kit;
         // Frame-rate independent version of "lose N% each frame at 60fps".
-        step(dt, Math.pow(CFG.DENSITY_DISSIPATION, dt * 60), Math.pow(CFG.VELOCITY_DISSIPATION, dt * 60));
+        fluidStep(kit, progs, rt, dt, {
+          curl: CFG.CURL,
+          pressureDecay: CFG.PRESSURE_DECAY,
+          pressureIterations: CFG.PRESSURE_ITERATIONS,
+          decayD: Math.pow(CFG.DENSITY_DISSIPATION, dt * 60),
+          decayV: Math.pow(CFG.VELOCITY_DISSIPATION, dt * 60),
+        });
 
         const p = progs.display;
         p.bind();
